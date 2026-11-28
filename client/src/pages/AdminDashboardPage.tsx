@@ -32,6 +32,8 @@ import {
   Lock,
   PlusCircle,
   Trash2,
+  FileSpreadsheet,
+  FileText,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { useSettings } from '../context/SettingsContext';
@@ -74,6 +76,7 @@ export const AdminDashboardPage: React.FC = () => {
   const [propSearch, setPropSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [enquiryCategoryFilter, setEnquiryCategoryFilter] = useState('all');
+  const [enquiryDateFilter, setEnquiryDateFilter] = useState<'all' | 'today' | 'yesterday'>('all');
 
   const fetchAdminData = async () => {
     try {
@@ -224,9 +227,144 @@ export const AdminDashboardPage: React.FC = () => {
   });
 
   const filteredEnquiries = enquiries.filter((e) => {
-    if (enquiryCategoryFilter === 'all') return true;
-    return e.category === enquiryCategoryFilter;
+    if (enquiryCategoryFilter !== 'all' && e.category !== enquiryCategoryFilter) {
+      return false;
+    }
+    if (enquiryDateFilter !== 'all') {
+      const created = new Date(e.createdAt);
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startOfYesterday = new Date(startOfToday);
+      startOfYesterday.setDate(startOfYesterday.getDate() - 1);
+
+      if (enquiryDateFilter === 'today' && created < startOfToday) return false;
+      if (enquiryDateFilter === 'yesterday' && (created < startOfYesterday || created >= startOfToday)) {
+        return false;
+      }
+    }
+    return true;
   });
+
+  const handleDownloadExcel = () => {
+    if (filteredEnquiries.length === 0) {
+      alert('No enquiries to export for the selected filters.');
+      return;
+    }
+    const headers = [
+      'Reference ID',
+      'Date',
+      'Category',
+      'Status',
+      'Customer Name',
+      'Phone',
+      'Email',
+      'Requirements / Message',
+      'Internal Notes',
+    ];
+    const escapeCsv = (val: unknown) => {
+      const str = String(val ?? '').replace(/\r?\n/g, ' ');
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const rows = filteredEnquiries.map((enq) => [
+      enq.referenceId,
+      new Date(enq.createdAt).toLocaleString('en-IN'),
+      enq.category,
+      enq.status.replace('_', ' '),
+      enq.customerName,
+      enq.phone,
+      enq.email,
+      enq.details?.message || '',
+      enq.internalNotes || '',
+    ]);
+    const csvContent =
+      '\uFEFF' + [headers.map(escapeCsv).join(','), ...rows.map((r) => r.map(escapeCsv).join(','))].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute('download', `enquiries-${enquiryDateFilter}-${dateStamp}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadPDF = () => {
+    if (filteredEnquiries.length === 0) {
+      alert('No enquiries to export for the selected filters.');
+      return;
+    }
+    const printWindow = window.open('', '_blank', 'width=1000,height=700');
+    if (!printWindow) {
+      alert('Please allow pop-ups to export enquiries as PDF.');
+      return;
+    }
+    const escHtml = (val: unknown) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const filterLabel =
+      enquiryDateFilter === 'today'
+        ? 'Today'
+        : enquiryDateFilter === 'yesterday'
+        ? 'Yesterday'
+        : 'All Enquiries';
+
+    const rowsHtml = filteredEnquiries
+      .map(
+        (enq) => `
+        <tr>
+          <td>${escHtml(enq.referenceId)}</td>
+          <td>${escHtml(new Date(enq.createdAt).toLocaleString('en-IN'))}</td>
+          <td>${escHtml(enq.category.toUpperCase())}</td>
+          <td>${escHtml(enq.status.replace('_', ' ').toUpperCase())}</td>
+          <td><strong>${escHtml(enq.customerName)}</strong><br/>${escHtml(enq.phone)}<br/>${escHtml(enq.email)}</td>
+          <td>${escHtml(enq.details?.message || '-')}</td>
+        </tr>`
+      )
+      .join('');
+
+    printWindow.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Banashankari Enterprises - Enquiries (${filterLabel})</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+            h1 { font-size: 18px; margin: 0 0 4px; }
+            p { font-size: 12px; color: #475569; margin: 0 0 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; vertical-align: top; }
+            th { background: #0b1b33; color: #ffffff; }
+            tr:nth-child(even) { background: #f8fafc; }
+          </style>
+        </head>
+        <body>
+          <h1>Banashankari Enterprises — Customer Enquiries (${escHtml(filterLabel)})</h1>
+          <p>Generated on ${escHtml(new Date().toLocaleString('en-IN'))} • Total: ${filteredEnquiries.length}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Ref ID</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Status</th>
+                <th>Customer & Contact</th>
+                <th>Requirements</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <script>window.onload = function() { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
 
   const filteredUsers = users.filter((u) => {
     if (!userSearch) return true;
@@ -252,17 +390,8 @@ export const AdminDashboardPage: React.FC = () => {
                 Admin Control Center
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Direct administrative management of properties, customer enquiries, and construction projects.
+                Direct administrative management of customer enquiries, users, and website settings.
               </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/admin/properties/new"
-                className="bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold px-4 py-2.5 rounded-xl text-xs transition flex items-center space-x-1.5 shadow"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>+ List New Property</span>
-              </Link>
             </div>
           </div>
 
@@ -479,7 +608,29 @@ export const AdminDashboardPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Date Filter: All / Today / Yesterday */}
+              <div className="inline-flex bg-slate-100 dark:bg-navy-900 p-1 rounded-xl border border-slate-200 dark:border-navy-800 text-xs font-semibold">
+                {[
+                  { id: 'all', label: 'All Enquiries' },
+                  { id: 'today', label: 'Today' },
+                  { id: 'yesterday', label: 'Yesterday' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setEnquiryDateFilter(opt.id as 'all' | 'today' | 'yesterday')}
+                    className={`px-3 py-1.5 rounded-lg transition ${
+                      enquiryDateFilter === opt.id
+                        ? 'bg-white dark:bg-navy-950 text-navy-950 dark:text-amber-400 shadow-xs font-bold'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-navy-950 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
               <select
                 value={enquiryCategoryFilter}
                 onChange={(e) => setEnquiryCategoryFilter(e.target.value)}
@@ -492,11 +643,36 @@ export const AdminDashboardPage: React.FC = () => {
                 <option value="khb">KHB Assistance</option>
                 <option value="general">General Messages</option>
               </select>
+
+              <button
+                type="button"
+                onClick={handleDownloadExcel}
+                className="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs"
+                title="Download filtered enquiries as Excel (CSV)"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadPDF}
+                className="inline-flex items-center space-x-1.5 bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs"
+                title="Download filtered enquiries as PDF"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>PDF</span>
+              </button>
             </div>
           </div>
 
           <div className="space-y-4">
-            {filteredEnquiries.map((enq) => (
+            {filteredEnquiries.length === 0 ? (
+              <div className="bg-white dark:bg-navy-950 p-10 rounded-2xl border border-slate-200 dark:border-navy-800 text-center text-xs text-slate-500 dark:text-slate-400">
+                No enquiries found for the selected filter.
+              </div>
+            ) : (
+              filteredEnquiries.map((enq) => (
               <div key={enq._id} className="bg-white dark:bg-navy-950 p-6 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-navy-900 pb-3">
                   <div className="flex items-center space-x-2">
@@ -580,7 +756,8 @@ export const AdminDashboardPage: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
       )}
@@ -724,72 +901,6 @@ export const AdminDashboardPage: React.FC = () => {
                 <span className="text-[10px] text-slate-500 mt-1 block">
                   Reflects in floating WhatsApp button, direct chat links, and enquiry buttons.
                 </span>
-              </div>
-            </div>
-
-            {/* About Company Section & Scroll-Animated Metrics */}
-            <div className="border-t border-slate-200 dark:border-navy-800 pt-6 mt-6">
-              <h3 className="text-sm font-bold text-amber-600 dark:text-amber-400 mb-1">
-                About Company Section &amp; Scroll-Animated Metrics
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-4">
-                These numbers automatically animate upwards when visitors scroll into the &ldquo;About Company&rdquo; section on the home page.
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Happy Clients Count (e.g. 1000+)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.clientsCount ?? 1000}
-                    onChange={(e) =>
-                      setSettings({ ...settings, clientsCount: parseInt(e.target.value, 10) || 0 })
-                    }
-                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500 font-mono"
-                  />
-                  <span className="text-[10px] text-slate-500 mt-1 block">
-                    Displays as &quot;{settings.clientsCount ?? 1000}+&quot;
-                  </span>
-                </div>
-
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Completed Projects (e.g. 200+)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.completedProjectsCount ?? 200}
-                    onChange={(e) =>
-                      setSettings({ ...settings, completedProjectsCount: parseInt(e.target.value, 10) || 0 })
-                    }
-                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500 font-mono"
-                  />
-                  <span className="text-[10px] text-slate-500 mt-1 block">
-                    Displays as &quot;{settings.completedProjectsCount ?? 200}+&quot;
-                  </span>
-                </div>
-
-                <div>
-                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                    Years of Experience (e.g. 15+)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={settings.yearsExperience ?? 15}
-                    onChange={(e) =>
-                      setSettings({ ...settings, yearsExperience: parseInt(e.target.value, 10) || 0 })
-                    }
-                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500 font-mono"
-                  />
-                  <span className="text-[10px] text-slate-500 mt-1 block">
-                    Displays as &quot;{settings.yearsExperience ?? 15}+ Years&quot;
-                  </span>
-                </div>
               </div>
             </div>
 

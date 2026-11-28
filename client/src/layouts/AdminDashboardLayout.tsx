@@ -4,7 +4,6 @@ import {
   ShieldAlert,
   BarChart3,
   CheckSquare,
-  Building,
   Users,
   MessageSquare,
   Settings,
@@ -13,8 +12,6 @@ import {
   ExternalLink,
   Menu,
   X,
-  Hammer,
-  PlusCircle,
   Sun,
   Moon,
 } from 'lucide-react';
@@ -74,9 +71,6 @@ export const AdminDashboardLayout: React.FC = () => {
 
   const navItems = [
     { label: 'Live Analytics', path: '/admin', icon: BarChart3 },
-    { label: 'All Properties', path: '/admin/properties', icon: Building },
-    { label: '+ List New Property', path: '/admin/properties/new', icon: PlusCircle },
-    { label: 'Construction Projects', path: '/admin/projects', icon: Hammer },
     { label: 'Customer Enquiries', path: '/admin/enquiries', icon: MessageSquare },
     { label: 'User Management', path: '/admin/users', icon: Users },
     { label: 'Website CMS Settings', path: '/admin/settings', icon: Settings },
@@ -227,13 +221,6 @@ export const AdminDashboardLayout: React.FC = () => {
                   </>
                 )}
               </button>
-              <Link
-                to="/admin/properties/new"
-                className="bg-amber-500 hover:bg-amber-600 text-navy-950 font-bold px-3.5 py-1.5 rounded-lg transition flex items-center space-x-1.5 shadow"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>+ List New Property</span>
-              </Link>
             </div>
           </header>
 
