@@ -1,13 +1,20 @@
 import React from 'react';
 import { Navigate, useLocation, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { UserRole } from '@shared/types';
 
 interface RequireAuthProps {
   children?: React.ReactNode;
+  allowedRoles?: UserRole[];
+  redirectTo?: string;
 }
 
-export const RequireAuth: React.FC<RequireAuthProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+export const RequireAuth: React.FC<RequireAuthProps> = ({
+  children,
+  allowedRoles,
+  redirectTo = '/login',
+}) => {
+  const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
@@ -22,14 +29,18 @@ export const RequireAuth: React.FC<RequireAuthProps> = ({ children }) => {
   if (!isAuthenticated) {
     return (
       <Navigate
-        to="/login"
+        to={redirectTo}
         state={{
           from: location,
-          message: 'Please sign in or create an account to explore properties, construction projects, and services.',
+          message: 'Please sign in to access this page.',
         }}
         replace
       />
     );
+  }
+
+  if (allowedRoles && (!user || !allowedRoles.includes(user.role))) {
+    return <Navigate to="/" replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;

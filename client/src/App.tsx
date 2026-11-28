@@ -12,7 +12,6 @@ import { AdminDashboardLayout } from './layouts/AdminDashboardLayout';
 import { HomePage } from './pages/HomePage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
-import { SellPropertyPage } from './pages/SellPropertyPage';
 import { ConstructionPage } from './pages/ConstructionPage';
 import { OurProjectsPage } from './pages/OurProjectsPage';
 import { LoanAssistancePage } from './pages/LoanAssistancePage';
@@ -74,8 +73,15 @@ export const App: React.FC = () => {
               {/* 7. Contact Us */}
               <Route path="/contact" element={<ContactPage />} />
 
-              {/* Auxiliary Public Flow Routes */}
-              <Route path="/my-enquiries" element={<MyEnquiriesPage />} />
+              {/* Protected Customer Flow Route */}
+              <Route
+                path="/my-enquiries"
+                element={
+                  <RequireAuth allowedRoles={['customer', 'admin']}>
+                    <MyEnquiriesPage />
+                  </RequireAuth>
+                }
+              />
               <Route path="/about" element={<Navigate to="/" replace />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
@@ -85,7 +91,7 @@ export const App: React.FC = () => {
             <Route
               path="/dashboard"
               element={
-                <RequireAuth>
+                <RequireAuth allowedRoles={['customer', 'admin']}>
                   <CustomerDashboardLayout />
                 </RequireAuth>
               }
@@ -94,21 +100,27 @@ export const App: React.FC = () => {
               <Route path="properties" element={<CustomerDashboardPage />} />
               <Route path="enquiries" element={<CustomerDashboardPage />} />
               <Route path="notifications" element={<CustomerDashboardPage />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Route>
 
             {/* Admin Isolated Login */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
 
-            {/* Admin Console Protected Routes */}
-            <Route path="/admin" element={<AdminDashboardLayout />}>
+            {/* Admin Console Protected Routes (Strict Admin-Only Guard) */}
+            <Route
+              path="/admin"
+              element={
+                <RequireAuth allowedRoles={['admin']} redirectTo="/admin/login">
+                  <AdminDashboardLayout />
+                </RequireAuth>
+              }
+            >
               <Route index element={<AdminDashboardPage />} />
-              <Route path="properties" element={<AdminDashboardPage />} />
-              <Route path="properties/new" element={<SellPropertyPage />} />
-              <Route path="projects" element={<AdminDashboardPage />} />
               <Route path="enquiries" element={<AdminDashboardPage />} />
               <Route path="users" element={<AdminDashboardPage />} />
               <Route path="settings" element={<AdminDashboardPage />} />
               <Route path="audit" element={<AdminDashboardPage />} />
+              <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
 
             {/* Fallback route */}
