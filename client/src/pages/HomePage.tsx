@@ -31,6 +31,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../services/api';
 import { IProperty, COMPANY_INFO, ISiteSettings } from '@shared/types';
+import { MAX_REQUIREMENTS_WORDS, countWords, enforceWordLimit } from '../utils/wordLimit';
 
 interface AnimatedCounterProps {
   target: number;
@@ -945,13 +946,18 @@ export const HomePage: React.FC = () => {
                   <textarea
                     rows={3}
                     value={enquiryForm.message}
-                    onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
+                    onChange={(e) => setEnquiryForm({ ...enquiryForm, message: enforceWordLimit(e.target.value) })}
                     placeholder={t(
                       'enquiry.placeholder_desc',
                       'Tell us about the locality, budget, plot size, or specific assistance you need...'
                     )}
                     className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-gold-500 focus:outline-none"
                   />
+                  <div className="flex justify-end mt-1">
+                    <span className="text-[11px] text-slate-500">
+                      {countWords(enquiryForm.message)} / {MAX_REQUIREMENTS_WORDS} words
+                    </span>
+                  </div>
                 </div>
 
                 <button

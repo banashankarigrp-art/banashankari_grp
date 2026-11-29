@@ -12,6 +12,7 @@ import {
   updateEnquiryStatusAndNotes,
   deleteEnquiry,
   getAuditLogs,
+  updateAdminCredentials,
 } from '../controllers/admin.controller.js';
 import { authenticate, requireAdmin } from '../middleware/auth.js';
 
@@ -41,5 +42,8 @@ router.delete('/enquiries/:id', deleteEnquiry);
 
 // Audit trail
 router.get('/audit-logs', getAuditLogs);
+
+// Admin login credentials
+router.patch('/account', updateAdminCredentials);
 
 export default router;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MAX_REQUIREMENTS_WORDS, countWords, enforceWordLimit } from '../utils/wordLimit';
 import {
   Banknote,
   CheckCircle2,
@@ -294,10 +295,15 @@ export const LoanAssistancePage: React.FC = () => {
               <textarea
                 rows={2}
                 value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                onChange={(e) => setFormData({ ...formData, message: enforceWordLimit(e.target.value) })}
                 placeholder="Details about preferred bank, co-applicant status, or existing liabilities..."
                 className="w-full p-2.5 rounded-xl border border-slate-300"
               />
+              <div className="flex justify-end mt-1">
+                <span className="text-[11px] text-slate-500">
+                  {countWords(formData.message)} / {MAX_REQUIREMENTS_WORDS} words
+                </span>
+              </div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-600">

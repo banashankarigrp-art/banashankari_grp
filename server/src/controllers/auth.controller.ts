@@ -5,6 +5,7 @@ import { User } from '../models/User.js';
 import { inMemoryStore } from '../services/store.js';
 import { generateAccessToken, generateRefreshToken, setAuthCookies, clearAuthCookies } from '../utils/token.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
+import { ENV } from '../config/env.js';
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -97,10 +98,12 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { email, identifier, phone, password } = req.body;
+    const { email, adminId, identifier, phone, password } = req.body;
+    const normalizedAdminId = typeof adminId === 'string' ? adminId.trim().toLowerCase() : '';
     const rawIdentifier = (identifier || email || phone || '').toString().trim();
-    if (!rawIdentifier) {
-      res.status(400).json({ success: false, message: 'Please provide either an email or mobile number.' });
+
+    if (!normalizedAdminId && !rawIdentifier) {
+      res.status(400).json({ success: false, message: 'Please provide your Admin ID, email, or mobile number.' });
       return;
     }
 
@@ -110,7 +113,20 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const last10Digits = cleanDigits.slice(-10);
 
     let query: any;
-    if (isEmail) {
+    if (normalizedAdminId) {
+      query =
+        normalizedAdminId === ENV.INITIAL_ADMIN_ID
+          ? {
+              role: 'admin',
+              $or: [
+                { adminId: normalizedAdminId },
+                { adminId: { $exists: false } },
+                { adminId: null },
+                { adminId: '' },
+              ],
+            }
+          : { role: 'admin', adminId: normalizedAdminId };
+    } else if (isEmail) {
       query = { email: normalizedEmail };
     } else {
       const phoneRegex = new RegExp(last10Digits + '$');
@@ -128,7 +144,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     if (mongoose.connection.readyState === 1) {
       const user = await User.findOne(query).select('+passwordHash');
       if (!user) {
-        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
+        res.status(401).json({
+          success: false,
+          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
+        });
         return;
       }
 
@@ -139,10 +158,16 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
       const isMatch = await user.comparePassword(password);
       if (!isMatch) {
-        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
+        res.status(401).json({
+          success: false,
+          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
+        });
         return;
       }
 
+      if (normalizedAdminId && !user.adminId) {
+        user.adminId = normalizedAdminId;
+      }
       user.lastLoginAt = new Date();
       await user.save();
 
@@ -157,7 +182,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         accessToken,
       });
     } else {
-      const user = inMemoryStore.users.find((u) => {
+      const user = inMemoryStore.users.find((u: any) => {
+        if (normalizedAdminId) {
+          if (u.role !== 'admin') return false;
+          const uAdminId = (u.adminId || ENV.INITIAL_ADMIN_ID).toLowerCase();
+          return uAdminId === normalizedAdminId;
+        }
         if (isEmail) {
           return u.email.toLowerCase() === normalizedEmail;
         }
@@ -169,7 +199,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         );
       });
       if (!user) {
-        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
+        res.status(401).json({
+          success: false,
+          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
+        });
         return;
       }
 

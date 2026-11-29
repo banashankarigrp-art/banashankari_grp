@@ -119,6 +119,7 @@ export const App: React.FC = () => {
               <Route path="enquiries" element={<AdminDashboardPage />} />
               <Route path="users" element={<AdminDashboardPage />} />
               <Route path="settings" element={<AdminDashboardPage />} />
+              <Route path="account" element={<AdminDashboardPage />} />
               <Route path="audit" element={<AdminDashboardPage />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>

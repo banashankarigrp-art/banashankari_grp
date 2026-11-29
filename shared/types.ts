@@ -5,6 +5,7 @@ export interface IUser {
   _id: string;
   name: string;
   email: string;
+  adminId?: string;
   phone: string;
   role: UserRole;
   accountStatus: AccountStatus;

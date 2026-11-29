@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 export interface IUserDocument extends Document {
   name: string;
   email: string;
+  adminId?: string;
   phone: string;
   passwordHash: string;
   role: 'customer' | 'seller' | 'admin';
@@ -37,6 +38,13 @@ const UserSchema = new Schema<IUserDocument>(
       lowercase: true,
       trim: true,
       index: true,
+    },
+    adminId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
     },
     phone: {
       type: String,
