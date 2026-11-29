@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MAX_REQUIREMENTS_WORDS, countWords, enforceWordLimit } from '../utils/wordLimit';
 import {
   FileCheck2,
   CheckCircle2,
@@ -265,15 +264,10 @@ export const KhbAssistancePage: React.FC = () => {
               <textarea
                 rows={3}
                 value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: enforceWordLimit(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 placeholder="Mention stage of transaction, available documents, and specific assistance needed..."
                 className="w-full p-2.5 rounded-xl border border-slate-300"
               />
-              <div className="flex justify-end mt-1">
-                <span className="text-[11px] text-slate-500">
-                  {countWords(formData.message)} / {MAX_REQUIREMENTS_WORDS} words
-                </span>
-              </div>
             </div>
 
             <button

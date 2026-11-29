@@ -17,14 +17,3 @@ export const apiRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
-
-export const trackEnquiryRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Prevent brute-force enumeration of enquiry reference IDs
-  message: {
-    success: false,
-    message: 'Too many tracking requests from this IP, please try again later.',
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});

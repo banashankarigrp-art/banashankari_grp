@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MAX_REQUIREMENTS_WORDS, countWords, enforceWordLimit } from '../utils/wordLimit';
 import {
   Hammer,
   CheckCircle2,
@@ -400,15 +399,10 @@ export const ConstructionPage: React.FC = () => {
               <textarea
                 rows={3}
                 value={formData.message}
-                onChange={(e) => setFormData({ ...formData, message: enforceWordLimit(e.target.value) })}
+                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 placeholder="Mention specific requirements such as rental portions on upper floors, lift provision, solar power..."
                 className="w-full p-3 rounded-xl bg-navy-900 border border-navy-800 text-white focus:ring-2 focus:ring-gold-500"
               />
-              <div className="flex justify-end mt-1">
-                <span className="text-[11px] text-slate-400">
-                  {countWords(formData.message)} / {MAX_REQUIREMENTS_WORDS} words
-                </span>
-              </div>
             </div>
 
             <button

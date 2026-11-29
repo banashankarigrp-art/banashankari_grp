@@ -2,11 +2,9 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
-import { AdminCredential, ensureDefaultAdminCredential } from '../models/AdminCredential.js';
 import { inMemoryStore } from '../services/store.js';
 import { generateAccessToken, generateRefreshToken, setAuthCookies, clearAuthCookies } from '../utils/token.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
-import { ENV } from '../config/env.js';
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -99,12 +97,10 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { email, adminId, identifier, phone, password } = req.body;
-    const normalizedAdminId = typeof adminId === 'string' ? adminId.trim().toLowerCase() : '';
+    const { email, identifier, phone, password } = req.body;
     const rawIdentifier = (identifier || email || phone || '').toString().trim();
-
-    if (!normalizedAdminId && !rawIdentifier) {
-      res.status(400).json({ success: false, message: 'Please provide your Admin ID, email, or mobile number.' });
+    if (!rawIdentifier) {
+      res.status(400).json({ success: false, message: 'Please provide either an email or mobile number.' });
       return;
     }
 
@@ -114,20 +110,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const last10Digits = cleanDigits.slice(-10);
 
     let query: any;
-    if (normalizedAdminId) {
-      query =
-        normalizedAdminId === ENV.INITIAL_ADMIN_ID
-          ? {
-              role: 'admin',
-              $or: [
-                { adminId: normalizedAdminId },
-                { adminId: { $exists: false } },
-                { adminId: null },
-                { adminId: '' },
-              ],
-            }
-          : { role: 'admin', adminId: normalizedAdminId };
-    } else if (isEmail) {
+    if (isEmail) {
       query = { email: normalizedEmail };
     } else {
       const phoneRegex = new RegExp(last10Digits + '$');
@@ -143,51 +126,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     }
 
     if (mongoose.connection.readyState === 1) {
-      if (normalizedAdminId) {
-        await ensureDefaultAdminCredential();
-        const adminCred = await AdminCredential.findOne({ adminId: normalizedAdminId }).select('+passwordHash');
-        if (!adminCred) {
-          res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
-          return;
-        }
-
-        const isAdminMatch = await adminCred.comparePassword(password);
-        if (!isAdminMatch) {
-          res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
-          return;
-        }
-
-        adminCred.lastLoginAt = new Date();
-        await adminCred.save();
-
-        const safeAdmin = adminCred.toSafeObject();
-        const accessToken = generateAccessToken({
-          _id: adminCred._id,
-          email: adminCred.email,
-          role: 'admin',
-        });
-        const refreshToken = generateRefreshToken({
-          _id: adminCred._id,
-          email: adminCred.email,
-          role: 'admin',
-        });
-        setAuthCookies(res, accessToken, refreshToken);
-
-        res.json({
-          success: true,
-          message: 'Logged in successfully',
-          user: safeAdmin,
-          accessToken,
-        });
-        return;
-      }
-
       const user = await User.findOne(query).select('+passwordHash');
       if (!user) {
-        res.status(401).json({
-          success: false,
-          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
-        });
+        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
         return;
       }
 
@@ -198,16 +139,10 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
       const isMatch = await user.comparePassword(password);
       if (!isMatch) {
-        res.status(401).json({
-          success: false,
-          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
-        });
+        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
         return;
       }
 
-      if (normalizedAdminId && !user.adminId) {
-        user.adminId = normalizedAdminId;
-      }
       user.lastLoginAt = new Date();
       await user.save();
 
@@ -222,12 +157,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         accessToken,
       });
     } else {
-      const user = inMemoryStore.users.find((u: any) => {
-        if (normalizedAdminId) {
-          if (u.role !== 'admin') return false;
-          const uAdminId = (u.adminId || ENV.INITIAL_ADMIN_ID).toLowerCase();
-          return uAdminId === normalizedAdminId;
-        }
+      const user = inMemoryStore.users.find((u) => {
         if (isEmail) {
           return u.email.toLowerCase() === normalizedEmail;
         }
@@ -239,10 +169,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         );
       });
       if (!user) {
-        res.status(401).json({
-          success: false,
-          message: normalizedAdminId ? 'Invalid Admin ID or password.' : 'Invalid email/mobile number or password.',
-        });
+        res.status(401).json({ success: false, message: 'Invalid email/mobile number or password.' });
         return;
       }
 
@@ -289,13 +216,6 @@ export const getMe = async (req: AuthenticatedRequest, res: Response): Promise<v
     }
 
     if (mongoose.connection.readyState === 1) {
-      if (req.user.role === 'admin') {
-        const adminCred = await AdminCredential.findById(req.user.userId);
-        if (adminCred) {
-          res.json({ success: true, user: adminCred.toSafeObject() });
-          return;
-        }
-      }
       const user = await User.findById(req.user.userId);
       if (!user) {
         res.status(404).json({ success: false, message: 'User not found' });

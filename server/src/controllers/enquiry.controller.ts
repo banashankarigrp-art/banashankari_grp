@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import crypto from 'crypto';
 import mongoose from 'mongoose';
 import { Enquiry } from '../models/Enquiry.js';
 import { Property } from '../models/Property.js';
@@ -10,8 +9,8 @@ import { SiteSettings } from '../models/SiteSettings.js';
 import { sendEnquiryEmails } from '../services/email.service.js';
 
 const generateEnquiryRefId = () => {
-  const token = crypto.randomBytes(4).toString('hex').toUpperCase();
-  return `BSE-ENQ-${token}`;
+  const random = Math.floor(1000 + Math.random() * 9000);
+  return `BSE-ENQ-${random}`;
 };
 
 export const createEnquiry = async (req: AuthenticatedRequest, res: Response): Promise<void> => {

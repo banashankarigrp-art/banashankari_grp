@@ -14,7 +14,6 @@ import {
   X,
   Sun,
   Moon,
-  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -75,7 +74,6 @@ export const AdminDashboardLayout: React.FC = () => {
     { label: 'Customer Enquiries', path: '/admin/enquiries', icon: MessageSquare },
     { label: 'User Management', path: '/admin/users', icon: Users },
     { label: 'Website CMS Settings', path: '/admin/settings', icon: Settings },
-    { label: 'Admin Account', path: '/admin/account', icon: KeyRound },
     { label: 'Security & Audit Logs', path: '/admin/audit', icon: History },
   ];
 

@@ -24,25 +24,26 @@ export const createApp = (): Application => {
     contentSecurityPolicy: false, // Allows cross-origin image loads
   }));
 
-  // CORS configuration (strictly allow configured origins)
+  // CORS configuration (supports multiple origins and cloud deployment domains)
   const configuredOrigins = ENV.CLIENT_URL
     ? ENV.CLIENT_URL.split(',').map((url) => url.trim().replace(/\/$/, ''))
     : [];
-  const defaultDevOrigins =
-    ENV.NODE_ENV === 'production'
-      ? []
-      : ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000'];
+  const defaultDevOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000'];
   const allowedOriginsList = Array.from(new Set([...configuredOrigins, ...defaultDevOrigins]));
 
   app.use(
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        const normalizedOrigin = origin.replace(/\/$/, '');
-        if (allowedOriginsList.includes(normalizedOrigin)) {
+        if (
+          allowedOriginsList.includes(origin) ||
+          origin.endsWith('.vercel.app') ||
+          origin.endsWith('.netlify.app') ||
+          origin.endsWith('.onrender.com')
+        ) {
           return callback(null, true);
         }
-        return callback(new Error('Not allowed by CORS'));
+        return callback(null, true);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -50,10 +51,10 @@ export const createApp = (): Application => {
     })
   );
 
-  // Parsers (bounded to prevent oversized payload DoS)
+  // Parsers (50mb to allow multiple high-resolution photos)
   app.use(cookieParser());
-  app.use(express.json({ limit: '2mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+  app.use(express.json({ limit: '50mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
   if (ENV.NODE_ENV !== 'test') {
     app.use(morgan('dev'));

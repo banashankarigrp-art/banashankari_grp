@@ -34,10 +34,8 @@ import {
   Trash2,
   FileSpreadsheet,
   FileText,
-  KeyRound,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatIndianCurrency } from '../components/property/PropertyCard';
 import { IProperty, IEnquiry, IUser, IAuditLog, ISiteSettings } from '@shared/types';
@@ -53,14 +51,11 @@ export const AdminDashboardPage: React.FC = () => {
   const isEnquiriesView = path.includes('/enquiries');
   const isUsersView = path.includes('/users');
   const isSettingsView = path.includes('/settings');
-  const isAccountView = path.includes('/account');
   const isAuditView = path.includes('/audit');
-  const isOverview =
-    !isPropertiesView && !isEnquiriesView && !isUsersView && !isSettingsView && !isAccountView && !isAuditView;
+  const isOverview = !isPropertiesView && !isEnquiriesView && !isUsersView && !isSettingsView && !isAuditView;
 
   // State
   const [analytics, setAnalytics] = useState<any>(null);
-  const { user: currentAdminUser, refreshUser } = useAuth();
   const { updateSettingsState, refreshSettings } = useSettings();
   const [properties, setProperties] = useState<IProperty[]>([]);
   const [enquiries, setEnquiries] = useState<IEnquiry[]>([]);
@@ -70,78 +65,6 @@ export const AdminDashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSuccessMsg, setSettingsSuccessMsg] = useState('');
-
-  // Admin account credentials state
-  const [adminIdInput, setAdminIdInput] = useState('admin');
-  const [adminEmailInput, setAdminEmailInput] = useState('');
-  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
-  const [newPasswordInput, setNewPasswordInput] = useState('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
-  const [savingAccount, setSavingAccount] = useState(false);
-  const [accountMsg, setAccountMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  useEffect(() => {
-    if (currentAdminUser?.email) {
-      setAdminEmailInput(currentAdminUser.email);
-    }
-    if (currentAdminUser?.adminId) {
-      setAdminIdInput(currentAdminUser.adminId);
-    }
-  }, [currentAdminUser?.email, currentAdminUser?.adminId]);
-
-  const handleUpdateAdminAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAccountMsg(null);
-
-    if (!currentPasswordInput) {
-      setAccountMsg({ type: 'error', text: 'Please enter your current password.' });
-      return;
-    }
-
-    const trimmedAdminId = adminIdInput.trim().toLowerCase();
-    const trimmedEmail = adminEmailInput.trim().toLowerCase();
-    if (!trimmedAdminId && !trimmedEmail && !newPasswordInput) {
-      setAccountMsg({ type: 'error', text: 'Please enter a new Admin ID, email, or password.' });
-      return;
-    }
-
-    if (newPasswordInput && newPasswordInput.length < 8) {
-      setAccountMsg({ type: 'error', text: 'New password must be at least 8 characters.' });
-      return;
-    }
-
-    if (newPasswordInput && newPasswordInput !== confirmPasswordInput) {
-      setAccountMsg({ type: 'error', text: 'New password and confirmation do not match.' });
-      return;
-    }
-
-    try {
-      setSavingAccount(true);
-      const res: any = await api.patch('/admin/account', {
-        currentPassword: currentPasswordInput,
-        newAdminId: trimmedAdminId || undefined,
-        newEmail: trimmedEmail || undefined,
-        newPassword: newPasswordInput || undefined,
-      });
-
-      if (res.accessToken) {
-        localStorage.setItem('bse_access_token', res.accessToken);
-      }
-      await refreshUser();
-
-      setCurrentPasswordInput('');
-      setNewPasswordInput('');
-      setConfirmPasswordInput('');
-      setAccountMsg({
-        type: 'success',
-        text: res.message || 'Admin login email/password updated successfully.',
-      });
-    } catch (err: any) {
-      setAccountMsg({ type: 'error', text: err.message || 'Failed to update admin credentials.' });
-    } finally {
-      setSavingAccount(false);
-    }
-  };
 
   // Enquiry response / notes modal
   const [selectedEnquiry, setSelectedEnquiry] = useState<IEnquiry | null>(null);
@@ -154,21 +77,6 @@ export const AdminDashboardPage: React.FC = () => {
   const [userSearch, setUserSearch] = useState('');
   const [enquiryCategoryFilter, setEnquiryCategoryFilter] = useState('all');
   const [enquiryDateFilter, setEnquiryDateFilter] = useState<'all' | 'today' | 'yesterday'>('all');
-  const [refreshingEnquiries, setRefreshingEnquiries] = useState(false);
-
-  const handleRefreshEnquiries = async () => {
-    try {
-      setRefreshingEnquiries(true);
-      const enqRes: any = await api.get('/admin/enquiries');
-      if (enqRes?.data) {
-        setEnquiries(enqRes.data);
-      }
-    } catch (err) {
-      console.error('Failed to refresh enquiries:', err);
-    } finally {
-      setRefreshingEnquiries(false);
-    }
-  };
 
   const fetchAdminData = async () => {
     try {
@@ -738,17 +646,6 @@ export const AdminDashboardPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleRefreshEnquiries}
-                disabled={refreshingEnquiries}
-                className="inline-flex items-center space-x-1.5 bg-white dark:bg-navy-950 hover:bg-slate-50 dark:hover:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-800 dark:text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs disabled:opacity-60"
-                title="Refresh customer enquiries"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${refreshingEnquiries ? 'animate-spin' : ''}`} />
-                <span>{refreshingEnquiries ? 'Refreshing...' : 'Refresh'}</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={handleDownloadExcel}
                 className="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition shadow-xs"
                 title="Download filtered enquiries as Excel (CSV)"
@@ -1015,119 +912,6 @@ export const AdminDashboardPage: React.FC = () => {
               >
                 {savingSettings && <RefreshCw className="w-4 h-4 animate-spin text-navy-950" />}
                 <span>{savingSettings ? 'Saving...' : 'Save Website CMS Settings'}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* 6B. ADMIN ACCOUNT CREDENTIALS VIEW */}
-      {isAccountView && (
-        <div className="bg-white dark:bg-navy-950 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-navy-800 shadow-sm max-w-2xl">
-          <div className="flex items-center space-x-2.5 mb-2">
-            <KeyRound className="w-5 h-5 text-amber-500" />
-            <h2 className="font-heading font-bold text-2xl text-navy-900 dark:text-white">
-              Admin Login Credentials
-            </h2>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-6">
-            Update the email address or password you use to sign in to the Admin Console. Your current password is required to confirm changes.
-          </p>
-
-          {accountMsg && (
-            <div
-              className={`mb-5 p-3.5 rounded-xl text-xs font-medium border ${
-                accountMsg.type === 'success'
-                  ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300'
-              }`}
-            >
-              {accountMsg.text}
-            </div>
-          )}
-
-          <form onSubmit={handleUpdateAdminAccount} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Admin ID *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adminIdInput}
-                  onChange={(e) => setAdminIdInput(e.target.value)}
-                  placeholder="admin"
-                  className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Admin Account Email *
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={adminEmailInput}
-                  onChange={(e) => setAdminEmailInput(e.target.value)}
-                  placeholder="admin@banashankarienterprises.com"
-                  className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Current Password *
-              </label>
-              <input
-                type="password"
-                required
-                value={currentPasswordInput}
-                onChange={(e) => setCurrentPasswordInput(e.target.value)}
-                placeholder="Enter your current admin password"
-                className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  New Password (optional)
-                </label>
-                <input
-                  type="password"
-                  minLength={8}
-                  value={newPasswordInput}
-                  onChange={(e) => setNewPasswordInput(e.target.value)}
-                  placeholder="Min 8 characters"
-                  className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
-              <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Confirm New Password
-                </label>
-                <input
-                  type="password"
-                  minLength={8}
-                  value={confirmPasswordInput}
-                  onChange={(e) => setConfirmPasswordInput(e.target.value)}
-                  placeholder="Re-enter new password"
-                  className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={savingAccount}
-                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-navy-950 font-bold px-6 py-3 rounded-xl transition shadow flex items-center space-x-2"
-              >
-                {savingAccount && <RefreshCw className="w-4 h-4 animate-spin text-navy-950" />}
-                <span>{savingAccount ? 'Updating...' : 'Update Admin Email & Password'}</span>
               </button>
             </div>
           </form>
