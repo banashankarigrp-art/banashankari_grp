@@ -15,13 +15,6 @@ export const ENV = {
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   INITIAL_ADMIN_EMAIL: process.env.INITIAL_ADMIN_EMAIL || 'admin@banashankarienterprises.com',
   INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || 'Admin@Bana2025Secure',
-
-  SMTP_HOST: process.env.SMTP_HOST || '',
-  SMTP_PORT: parseInt(process.env.SMTP_PORT || '587', 10),
-  SMTP_SECURE: process.env.SMTP_SECURE === 'true',
-  SMTP_USER: process.env.SMTP_USER || '',
-  SMTP_PASS: process.env.SMTP_PASS || '',
-  SMTP_FROM: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@banashankarienterprises.com',
-  ADMIN_NOTIFICATION_EMAIL:
-    process.env.ADMIN_NOTIFICATION_EMAIL || process.env.INITIAL_ADMIN_EMAIL || 'admin@banashankarienterprises.com',
+  INITIAL_ADMIN_NAME: process.env.INITIAL_ADMIN_NAME || 'Ramesh S H (Admin)',
+  INITIAL_ADMIN_PHONE: process.env.INITIAL_ADMIN_PHONE || '+91 997 253 6991',
 };

@@ -5,8 +5,6 @@ import { Property } from '../models/Property.js';
 import { Notification } from '../models/Notification.js';
 import { inMemoryStore } from '../services/store.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
-import { SiteSettings } from '../models/SiteSettings.js';
-import { sendEnquiryEmails } from '../services/email.service.js';
 
 const generateEnquiryRefId = () => {
   const random = Math.floor(1000 + Math.random() * 9000);
@@ -44,17 +42,6 @@ export const createEnquiry = async (req: AuthenticatedRequest, res: Response): P
         });
       }
 
-      const siteSettings = await SiteSettings.findOne().select('email').lean().catch(() => null);
-      void sendEnquiryEmails({
-        referenceId: enquiry.referenceId,
-        category: enquiry.category,
-        customerName: enquiry.customerName,
-        email: enquiry.email,
-        phone: enquiry.phone,
-        details: enquiry.details,
-        adminEmailOverride: siteSettings?.email || undefined,
-      }).catch((err) => console.error('[Email] Enquiry notification error:', err));
-
       res.status(201).json({
         success: true,
         message: 'Your enquiry has been received. Our team will contact you shortly.',
@@ -86,16 +73,6 @@ export const createEnquiry = async (req: AuthenticatedRequest, res: Response): P
           createdAt: new Date(),
         });
       }
-
-      void sendEnquiryEmails({
-        referenceId: newEnq.referenceId,
-        category: newEnq.category,
-        customerName: newEnq.customerName,
-        email: newEnq.email,
-        phone: newEnq.phone,
-        details: newEnq.details,
-        adminEmailOverride: inMemoryStore.settings?.email || undefined,
-      }).catch((err) => console.error('[Email] Enquiry notification error:', err));
 
       res.status(201).json({
         success: true,
