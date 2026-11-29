@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
+import { AdminCredential, ensureDefaultAdminCredential } from '../models/AdminCredential.js';
 import { inMemoryStore } from '../services/store.js';
 import { generateAccessToken, generateRefreshToken, setAuthCookies, clearAuthCookies } from '../utils/token.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
@@ -142,6 +143,45 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     }
 
     if (mongoose.connection.readyState === 1) {
+      if (normalizedAdminId) {
+        await ensureDefaultAdminCredential();
+        const adminCred = await AdminCredential.findOne({ adminId: normalizedAdminId }).select('+passwordHash');
+        if (!adminCred) {
+          res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+          return;
+        }
+
+        const isAdminMatch = await adminCred.comparePassword(password);
+        if (!isAdminMatch) {
+          res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+          return;
+        }
+
+        adminCred.lastLoginAt = new Date();
+        await adminCred.save();
+
+        const safeAdmin = adminCred.toSafeObject();
+        const accessToken = generateAccessToken({
+          _id: adminCred._id,
+          email: adminCred.email,
+          role: 'admin',
+        });
+        const refreshToken = generateRefreshToken({
+          _id: adminCred._id,
+          email: adminCred.email,
+          role: 'admin',
+        });
+        setAuthCookies(res, accessToken, refreshToken);
+
+        res.json({
+          success: true,
+          message: 'Logged in successfully',
+          user: safeAdmin,
+          accessToken,
+        });
+        return;
+      }
+
       const user = await User.findOne(query).select('+passwordHash');
       if (!user) {
         res.status(401).json({
@@ -249,6 +289,13 @@ export const getMe = async (req: AuthenticatedRequest, res: Response): Promise<v
     }
 
     if (mongoose.connection.readyState === 1) {
+      if (req.user.role === 'admin') {
+        const adminCred = await AdminCredential.findById(req.user.userId);
+        if (adminCred) {
+          res.json({ success: true, user: adminCred.toSafeObject() });
+          return;
+        }
+      }
       const user = await User.findById(req.user.userId);
       if (!user) {
         res.status(404).json({ success: false, message: 'User not found' });

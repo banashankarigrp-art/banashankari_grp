@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, TokenPayload } from '../utils/token.js';
 import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import mongoose from 'mongoose';
 
 export interface AuthenticatedRequest extends Request {
@@ -33,6 +34,20 @@ export const authenticate = async (req: AuthenticatedRequest, res: Response, nex
 
     // If MongoDB is connected, verify user still exists and is active
     if (mongoose.connection.readyState === 1) {
+      if (payload.role === 'admin') {
+        const adminCred = await AdminCredential.findById(payload.userId).select('adminId email name');
+        if (adminCred) {
+          req.user = {
+            userId: adminCred._id.toString(),
+            email: adminCred.email,
+            role: 'admin',
+            name: adminCred.name,
+          };
+          next();
+          return;
+        }
+      }
+
       const user = await User.findById(payload.userId).select('accountStatus name role email');
       if (!user) {
         res.status(401).json({ success: false, message: 'User account no longer exists.' });

@@ -1,12 +1,16 @@
 import { createApp } from './app.js';
 import { connectDatabase } from './config/database.js';
 import { ENV } from './config/env.js';
+import { ensureDefaultAdminCredential } from './models/AdminCredential.js';
 
 const startServer = async () => {
   const app = createApp();
 
-  // Connect to MongoDB
+  // Connect to MongoDB and ensure separate admin_credentials collection is initialized
   await connectDatabase();
+  await ensureDefaultAdminCredential().catch((err) => {
+    console.error('Failed to ensure default admin credential:', err);
+  });
 
   app.listen(ENV.PORT, '0.0.0.0', () => {
     console.log(`\n======================================================`);

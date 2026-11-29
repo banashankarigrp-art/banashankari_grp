@@ -15,7 +15,7 @@ export const ENV = {
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
   INITIAL_ADMIN_EMAIL: process.env.INITIAL_ADMIN_EMAIL || 'admin@banashankarienterprises.com',
   INITIAL_ADMIN_ID: (process.env.INITIAL_ADMIN_ID || 'admin').toLowerCase().trim(),
-  INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || 'Admin@Bana2025Secure',
+  INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || '12345678',
   INITIAL_ADMIN_NAME: process.env.INITIAL_ADMIN_NAME || 'Ramesh S H (Admin)',
   INITIAL_ADMIN_PHONE: process.env.INITIAL_ADMIN_PHONE || '+91 7353 275 925',
   SMTP_HOST: process.env.SMTP_HOST || '',

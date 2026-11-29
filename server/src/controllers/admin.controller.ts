@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import { Property } from '../models/Property.js';
 import { Enquiry } from '../models/Enquiry.js';
 import { AuditLog } from '../models/AuditLog.js';
@@ -909,6 +910,71 @@ export const updateAdminCredentials = async (req: AuthenticatedRequest, res: Res
     }
 
     if (mongoose.connection.readyState === 1) {
+      const adminCred = await AdminCredential.findById(req.user.userId).select('+passwordHash');
+      if (adminCred) {
+        const isCurrentValid = await adminCred.comparePassword(currentPassword);
+        if (!isCurrentValid) {
+          res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+          return;
+        }
+
+        if (trimmedAdminId && trimmedAdminId !== adminCred.adminId) {
+          const idExists = await AdminCredential.findOne({
+            adminId: trimmedAdminId,
+            _id: { $ne: adminCred._id },
+          });
+          if (idExists) {
+            res.status(409).json({ success: false, message: 'That Admin ID is already in use.' });
+            return;
+          }
+          adminCred.adminId = trimmedAdminId;
+        }
+
+        if (trimmedEmail && trimmedEmail !== adminCred.email) {
+          adminCred.email = trimmedEmail;
+        }
+
+        if (trimmedPassword) {
+          const salt = await bcrypt.genSalt(10);
+          adminCred.passwordHash = await bcrypt.hash(trimmedPassword, salt);
+        }
+
+        await adminCred.save();
+
+        const accessToken = generateAccessToken({
+          _id: adminCred._id,
+          email: adminCred.email,
+          role: 'admin',
+        });
+        const refreshToken = generateRefreshToken({
+          _id: adminCred._id,
+          email: adminCred.email,
+          role: 'admin',
+        });
+        setAuthCookies(res, accessToken, refreshToken);
+
+        await logAdminAction(
+          { userId: adminCred._id.toString(), name: adminCred.name, email: adminCred.email },
+          'UPDATE_ADMIN_CREDENTIALS',
+          'AdminCredential',
+          adminCred._id.toString(),
+          {
+            adminIdUpdated: Boolean(trimmedAdminId),
+            emailUpdated: Boolean(trimmedEmail),
+            passwordUpdated: Boolean(trimmedPassword),
+          },
+          req.ip
+        );
+
+        res.json({
+          success: true,
+          message: 'Admin login credentials updated successfully.',
+          user: adminCred.toSafeObject(),
+          accessToken,
+        });
+        return;
+      }
+
       const adminUser = await User.findById(req.user.userId).select('+passwordHash');
       if (!adminUser) {
         res.status(404).json({ success: false, message: 'Admin account not found.' });
