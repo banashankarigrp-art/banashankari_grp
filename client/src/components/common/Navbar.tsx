@@ -119,7 +119,7 @@ export const Navbar: React.FC = () => {
     { label: t('nav.real_estate', 'Real Estate'), shortLabel: t('nav.real_estate', 'Real Estate'), path: '/real-estate', icon: Building2, desc: t('nav.desc.real_estate', 'BDA plots, houses & rentals') },
     { label: t('nav.construction', 'Construction'), shortLabel: t('nav.construction', 'Construction'), path: '/construction', icon: HardHat, desc: t('nav.desc.construction', 'Turnkey residential building') },
     { label: t('nav.our_projects', 'Our Projects'), shortLabel: t('nav.our_projects', 'Our Projects'), path: '/our-projects', icon: Layers, desc: t('nav.desc.projects', 'Completed & ongoing landmarks') },
-    { label: t('nav.khb_services', 'KHB Property Services'), shortLabel: isKn ? 'ಕೆ.ಹೆಚ್.ಬಿ ಸೇವೆಗಳು' : 'KHB Services', path: '/khb-property-services', icon: FileCheck2, desc: t('nav.desc.khb', 'Documentation & transfers') },
+    { label: t('nav.khb_services', 'KHB Resale Property Solutions'), shortLabel: isKn ? 'ಕೆ.ಹೆಚ್.ಬಿ ಸೇವೆಗಳು' : 'KHB Services', path: '/khb-property-services', icon: FileCheck2, desc: t('nav.desc.khb', 'Documentation & transfers') },
     { label: t('nav.loans_made_easy', 'Loans Made Easy'), shortLabel: isKn ? 'ಸುಲಭ ಸಾಲ' : 'Loans Made Easy', path: '/loans-made-easy', icon: Banknote, desc: t('nav.desc.loans', 'Multi-bank financing assistance') },
     { label: t('nav.contact_us', 'Contact Us'), shortLabel: t('nav.contact_us', 'Contact Us'), path: '/contact', icon: PhoneCall, desc: t('nav.desc.contact', 'Direct advisory & site visits') },
   ];
