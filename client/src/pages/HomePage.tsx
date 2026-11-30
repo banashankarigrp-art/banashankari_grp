@@ -24,6 +24,7 @@ import {
   Handshake,
   Key,
   Video,
+  Instagram,
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -776,7 +777,7 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
 
-          <div className="pt-4">
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
             <a
               href="https://www.facebook.com/profile.php?id=100007333176502&sk=reels_tab"
               target="_blank"
@@ -785,6 +786,16 @@ export const HomePage: React.FC = () => {
             >
               <Video className="w-4 h-4" />
               <span>{isKn ? 'ಹೆಚ್ಚಿನ  ವೀಡಿಯೊಗಳಿಗಾಗಿ ಫೇಸ್‌ಬುಕ್ ನೋಡಿ' : 'Watch more on Facebook'}</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
+            <a
+              href="https://www.instagram.com/rameshsh22/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 hover:opacity-95 text-white font-bold text-xs sm:text-sm shadow-lg transition transform hover:-translate-y-0.5"
+            >
+              <Instagram className="w-4 h-4" />
+              <span>{isKn ? 'ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್‌ನಲ್ಲಿ ನಮ್ಮನ್ನು ಅನುಸರಿಸಿ' : 'Follow Us on Instagram'}</span>
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
