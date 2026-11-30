@@ -705,13 +705,13 @@ export const HomePage: React.FC = () => {
             <h2 className="font-heading text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight">
               {isKn
                 ? 'ಬನಶಂಕರಿ ಎಂಟರ್‌ಪ್ರೈಸಸ್ ವೀಡಿಯೊಗಳನ್ನು ವೀಕ್ಷಿಸಿ'
-                : 'Watch Videos About Banashankari Enterprises'}
+                : 'Real Estate Insights & Expert Guidance'}
             </h2>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-light max-w-2xl mx-auto">
               {isKn
                 ? 'ನಮ್ಮ ಆಸ್ತಿ ಪರಿಶೀಲನೆಗಳು, ನಿರ್ಮಾಣ ಯೋಜನೆಗಳು ಮತ್ತು ಗ್ರಾಹಕರ ಅನುಭವಗಳನ್ನು ವೀಡಿಯೊಗಳ ಮೂಲಕ ನೋಡಿ.'
-                : 'Explore our site visits, ongoing construction highlights, and property insights directly from our official Facebook Reels.'}
+                : 'Explore real estate insights, enriched with valuable suggestions, practical guidance and industry experience shared by Ramesh S H.'}
             </p>
           </div>
 
