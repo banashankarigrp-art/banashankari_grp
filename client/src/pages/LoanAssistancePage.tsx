@@ -253,7 +253,7 @@ export const LoanAssistancePage: React.FC = () => {
                       }
                       setFormData({ ...formData, phone: digits.slice(0, 10) });
                     }}
-                    placeholder="7353 275 925"
+                    placeholder="7353 275 925/8747 077 677"
                     className="w-full px-3 py-2.5 text-xs focus:outline-none bg-transparent"
                   />
                 </div>
