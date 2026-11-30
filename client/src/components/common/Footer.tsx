@@ -79,6 +79,12 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link to="/about" className="hover:text-gold-400 transition flex items-center space-x-1.5">
+                  <ArrowRight className="w-3 h-3 text-gold-500" />
+                  <span>{isKn ? 'ನಮ್ಮ ಬಗ್ಗೆ' : 'About Us'}</span>
+                </Link>
+              </li>
+              <li>
                 <Link to="/contact" className="hover:text-gold-400 transition flex items-center space-x-1.5">
                   <ArrowRight className="w-3 h-3 text-gold-500" />
                   <span>{t('footer.serv_contact', 'Contact Us & Site Visits')}</span>

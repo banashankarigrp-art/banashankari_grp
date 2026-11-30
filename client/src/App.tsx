@@ -10,6 +10,7 @@ import { AdminDashboardLayout } from './layouts/AdminDashboardLayout';
 
 // Public Pages
 import { HomePage } from './pages/HomePage';
+import { AboutUsPage } from './pages/AboutUsPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
 import { ConstructionPage } from './pages/ConstructionPage';
@@ -82,7 +83,8 @@ export const App: React.FC = () => {
                   </RequireAuth>
                 }
               />
-              <Route path="/about" element={<Navigate to="/" replace />} />
+              <Route path="/about" element={<AboutUsPage />} />
+              <Route path="/about-us" element={<AboutUsPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
             </Route>

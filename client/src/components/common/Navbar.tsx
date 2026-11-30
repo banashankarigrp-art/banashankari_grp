@@ -121,11 +121,13 @@ export const Navbar: React.FC = () => {
     { label: t('nav.our_projects', 'Our Projects'), shortLabel: t('nav.our_projects', 'Our Projects'), path: '/our-projects', icon: Layers, desc: t('nav.desc.projects', 'Completed & ongoing landmarks') },
     { label: t('nav.khb_services', 'KHB Resale Property Solutions'), shortLabel: isKn ? 'ಕೆ.ಹೆಚ್.ಬಿ ಸೇವೆಗಳು' : 'KHB Services', path: '/khb-property-services', icon: FileCheck2, desc: t('nav.desc.khb', 'Documentation & transfers') },
     { label: t('nav.loans_made_easy', 'Loans Made Easy'), shortLabel: isKn ? 'ಸುಲಭ ಸಾಲ' : 'Loans Made Easy', path: '/loans-made-easy', icon: Banknote, desc: t('nav.desc.loans', 'Multi-bank financing assistance') },
+    { label: isKn ? 'ನಮ್ಮ ಬಗ್ಗೆ' : 'About Us', shortLabel: isKn ? 'ನಮ್ಮ ಬಗ್ಗೆ' : 'About Us', path: '/about', icon: User, desc: isKn ? 'ಸಂಸ್ಥಾಪಕರು ಮತ್ತು ಕಂಪನಿ ವಿವರ' : 'Our founder & company story' },
     { label: t('nav.contact_us', 'Contact Us'), shortLabel: t('nav.contact_us', 'Contact Us'), path: '/contact', icon: PhoneCall, desc: t('nav.desc.contact', 'Direct advisory & site visits') },
   ];
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
+    if (path === '/about') return location.pathname.startsWith('/about');
     if (path === '/real-estate') return location.pathname.startsWith('/real-estate') || location.pathname.startsWith('/properties');
     if (path === '/our-projects') return location.pathname.startsWith('/our-projects') || location.pathname.startsWith('/projects');
     if (path === '/khb-property-services') return location.pathname.startsWith('/khb-property-services') || location.pathname.startsWith('/khbassistance');
