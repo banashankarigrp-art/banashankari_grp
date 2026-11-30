@@ -265,7 +265,7 @@ export const HomePage: React.FC = () => {
       id: 'khb-services',
       service: t('banner.khb_service', 'KHB Property Services'),
       tagline: t('banner.khb_tagline', 'STATUTORY HOUSING BOARD DOCUMENTATION & TRANSFERS'),
-      headline: t('banner.khb_headline', 'KHB PROPERTY SERVICES'),
+      headline: t('banner.khb_headline', 'RESALE KHB PROPERTY SERVICES'),
       description: t(
         'banner.khb_desc',
         'Comprehensive guidance on resale KHB properties, covering title deed verification, e-Khata documentation, ownership transfers, legal due diligence, and encumbrance checks for a secure transaction.'

@@ -76,7 +76,7 @@ export const KhbAssistancePage: React.FC = () => {
       desc: 'We help buyers collect and organise the sale deed, allotment records, khata, tax receipts and encumbrance certificate for review by a qualified property lawyer. The lawyer’s findings help buyers understand any title issues or resale conditions before proceeding.',
     },
     {
-      title: 'KHB Property Services',
+      title: 'KHB Resale Property Solutions',
       image: '/khbassistance/KHB property services.jpg',
       desc: 'We assist buyers and sellers with available KHB resale sites and homes in Suryanagar, Kengeri, Bidadi, Nelamangala and other locations where we operate. Our support includes property enquiries, site visits, document coordination and purchase assistance.',
     },
@@ -104,7 +104,7 @@ export const KhbAssistancePage: React.FC = () => {
       {/* Services Grid */}
       <div className="space-y-6">
         <div className="text-center max-w-2xl mx-auto">
-          <h2 className="font-heading text-2xl font-bold text-white">Our Scope of KHB Services</h2>
+          <h2 className="font-heading text-2xl font-bold text-white">Our Scope of Services for Resale KHB Properties</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
