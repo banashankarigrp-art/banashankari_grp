@@ -142,7 +142,7 @@ export const Navbar: React.FC = () => {
         {/* Tier 1: Top Center Company Name with Circular Logo Left & Right */}
         {/* ======================================================== */}
        {/* <div className="bg-[#6BBF59] border-b border-[#3B732E] shadow-sm"> */}
-        <div className="bg-[#081222FF] border-b border-[#3B732E] shadow-sm">
+        <div className="bg-[#081222B3] border-b border-[#3B732E] shadow-sm">
 
           <div className="w-full px-2 sm:px-6 lg:px-8 py-2 sm:py-2.5 lg:py-3 flex items-center justify-between gap-2 sm:gap-4">
 
