@@ -284,7 +284,7 @@ export const HomePage: React.FC = () => {
       headline: t('banner.loans_headline', 'LOANS MADE EASY'),
       description: t(
         'banner.loans_desc',
-        'Pre-qualification checks, documentation compilation, and dedicated liaison with SBI, HDFC, Canara Bank, and ICICI for fast-track loan approvals.'
+        'Access tailored home financing solutions through our BASIC Home Loans DSA franchise, connecting customers with leading banks and NBFCs, including Union Bank of India, IDBI Bank, Bank of Baroda, HDFC Bank, Canara Bank, and other reputed financial institutions.'
       ),
       image:
         'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1920&q=85',
