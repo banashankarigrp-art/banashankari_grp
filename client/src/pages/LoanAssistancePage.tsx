@@ -32,17 +32,50 @@ export const LoanAssistancePage: React.FC = () => {
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // EMI Calculator
-  const [amount, setAmount] = useState(4000000);
-  const [rate, setRate] = useState(8.5);
-  const [tenure, setTenure] = useState(20);
+  // EMI Calculator (manual form inputs)
+  const [emiAmountInput, setEmiAmountInput] = useState('4000000');
+  const [emiYearsInput, setEmiYearsInput] = useState('20');
+  const [emiRateInput, setEmiRateInput] = useState('8.5');
+  const [emiError, setEmiError] = useState('');
+  const [emiResult, setEmiResult] = useState<{
+    emi: number;
+    principal: number;
+    totalInterest: number;
+    totalPayable: number;
+  } | null>(null);
 
-  const calculateEmi = () => {
-    const r = rate / 12 / 100;
-    const n = tenure * 12;
-    if (r === 0) return Math.round(amount / n);
-    const emi = (amount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-    return Math.round(emi);
+  const handleCalculateEmi = (e: React.FormEvent) => {
+    e.preventDefault();
+    const principal = parseFloat(emiAmountInput) || 0;
+    const tenure = parseFloat(emiYearsInput) || 0;
+    const rate = parseFloat(emiRateInput) || 0;
+
+    if (principal <= 0 || tenure <= 0 || rate < 0) {
+      setEmiError(
+        isKn
+          ? 'ದಯವಿಟ್ಟು ಮಾನ್ಯವಾದ ಸಾಲದ ಮೊತ್ತ, ವರ್ಷಗಳು ಮತ್ತು ಬಡ್ಡಿ ದರವನ್ನು ನಮೂದಿಸಿ.'
+          : 'Please enter a valid loan amount, tenure in years, and interest rate.'
+      );
+      setEmiResult(null);
+      return;
+    }
+
+    const months = Math.round(tenure * 12);
+    const monthlyRate = rate / 12 / 100;
+    const emi =
+      monthlyRate === 0
+        ? Math.round(principal / months)
+        : Math.round(
+            (principal * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+              (Math.pow(1 + monthlyRate, months) - 1)
+          );
+
+    const totalPayable = emi * months;
+    const totalInterest = Math.max(0, totalPayable - principal);
+
+    setEmiError('');
+    setEmiResult({ emi, principal, totalInterest, totalPayable });
+    setFormData((prev) => ({ ...prev, approximateLoanAmount: principal }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -188,6 +221,138 @@ export const LoanAssistancePage: React.FC = () => {
             Banashankari Enterprises acts purely as a real estate documentation liaison and loan assistance facilitator. We are not a bank, non-banking financial company (NBFC), or money lender. Final loan sanction, interest rates, approved loan-to-value (LTV), processing fees, and repayment terms are determined exclusively by the respective lending institution based on applicant underwriting and property title clearance.
           </p>
         </div>
+      </div>
+
+      {/* EMI Calculator Form */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-luxury space-y-6">
+        <div className="max-w-2xl mx-auto text-center space-y-2">
+          <h2 className="font-heading text-2xl font-bold text-navy-900 flex items-center justify-center space-x-2">
+            <Calculator className="w-6 h-6 text-gold-600 shrink-0" />
+            <span>{isKn ? 'ಗೃಹ ಸಾಲ EMI ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Loan EMI Calculator'}</span>
+          </h2>
+          <p className="text-xs text-slate-500">
+            {isKn
+              ? 'ನಿಮ್ಮ ಸಾಲದ ಮೊತ್ತ, ವರ್ಷಗಳು ಮತ್ತು ಬಡ್ಡಿ ದರವನ್ನು ನಮೂದಿಸಿ ಮಾಸಿಕ ಕಂತು (EMI) ಲೆಕ್ಕಾಚಾರ ಮಾಡಿ.'
+              : 'Enter your loan amount, tenure in years, and interest rate to calculate your monthly EMI.'}
+          </p>
+        </div>
+
+        <form onSubmit={handleCalculateEmi} className="max-w-3xl mx-auto space-y-5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="emi-amount" className="font-semibold text-slate-700 block mb-1">
+                {isKn ? 'ಸಾಲದ ಮೊತ್ತ (₹) *' : 'Loan Amount (₹) *'}
+              </label>
+              <div className="relative flex rounded-xl border border-slate-300 focus-within:ring-2 focus-within:ring-gold-500 overflow-hidden bg-white">
+                <span className="inline-flex items-center px-3 bg-slate-50 border-r border-slate-200 text-slate-700 font-bold select-none">
+                  ₹
+                </span>
+                <input
+                  id="emi-amount"
+                  type="number"
+                  required
+                  min={1000}
+                  step="any"
+                  value={emiAmountInput}
+                  onChange={(e) => {
+                    setEmiAmountInput(e.target.value);
+                    setEmiError('');
+                  }}
+                  placeholder="e.g. 4000000"
+                  className="w-full px-3 py-2.5 text-xs focus:outline-none bg-transparent"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="emi-years" className="font-semibold text-slate-700 block mb-1">
+                {isKn ? 'ಅವಧಿ (ವರ್ಷಗಳು) *' : 'Tenure (Years) *'}
+              </label>
+              <input
+                id="emi-years"
+                type="number"
+                required
+                min={1}
+                max={40}
+                step="1"
+                value={emiYearsInput}
+                onChange={(e) => {
+                  setEmiYearsInput(e.target.value);
+                  setEmiError('');
+                }}
+                placeholder="e.g. 20"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-gold-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="emi-rate" className="font-semibold text-slate-700 block mb-1">
+                {isKn ? 'ಬಡ್ಡಿ ದರ (% ವಾರ್ಷಿಕ) *' : 'Interest Rate (% p.a.) *'}
+              </label>
+              <input
+                id="emi-rate"
+                type="number"
+                required
+                min={0}
+                max={50}
+                step="0.01"
+                value={emiRateInput}
+                onChange={(e) => {
+                  setEmiRateInput(e.target.value);
+                  setEmiError('');
+                }}
+                placeholder="e.g. 8.5"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-gold-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {emiError && (
+            <p className="text-xs text-red-600 font-medium">{emiError}</p>
+          )}
+
+          <button
+            type="submit"
+            className="w-full sm:w-auto px-6 py-2.5 bg-navy-900 hover:bg-gold-600 text-white font-bold rounded-xl transition"
+          >
+            {isKn ? 'EMI ಲೆಕ್ಕಾಚಾರ ಮಾಡಿ' : 'Calculate EMI'}
+          </button>
+
+          {/* Calculated Result Box (shown after clicking Calculate EMI) */}
+          {emiResult && (
+            <div className="bg-navy-950 text-white rounded-2xl p-6 space-y-4 shadow-lg">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div>
+                  <span className="text-xs uppercase tracking-wider text-slate-300 block">
+                    {isKn ? 'ಅಂದಾಜು ಮಾಸಿಕ EMI' : 'Estimated Monthly EMI'}
+                  </span>
+                  <span className="text-3xl font-bold text-gold-400 font-sans mt-1 block">
+                    ₹{emiResult.emi.toLocaleString('en-IN')}
+                    <span className="text-sm font-normal text-slate-300"> / month</span>
+                  </span>
+                </div>
+                <span className="text-[11px] text-slate-300 bg-navy-900 px-3 py-1 rounded-full self-start sm:self-auto">
+                  {isKn ? 'ಸೂಚಕ ಅಂದಾಜು ಮಾತ್ರ' : 'Indicative estimate only'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-navy-800 text-xs">
+                <div>
+                  <span className="text-slate-400 block">{isKn ? 'ಅಸಲು ಮೊತ್ತ' : 'Principal Amount'}</span>
+                  <span className="font-bold text-white text-sm">₹{emiResult.principal.toLocaleString('en-IN')}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">{isKn ? 'ಒಟ್ಟು ಬಡ್ಡಿ' : 'Total Interest Payable'}</span>
+                  <span className="font-bold text-sky-300 text-sm">₹{emiResult.totalInterest.toLocaleString('en-IN')}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">{isKn ? 'ಒಟ್ಟು ಪಾವತಿ' : 'Total Amount Payable'}</span>
+                  <span className="font-bold text-gold-400 text-sm">₹{emiResult.totalPayable.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </form>
       </div>
 
       {/* Loan Enquiry Form */}
