@@ -13,12 +13,15 @@ import {
 import { api } from '../services/api';
 import { COMPANY_INFO } from '@shared/types';
 import { useAuth } from '../context/AuthContext';
-import { useSettings } from '../context/SettingsContext';
 import { useLanguage } from '../context/LanguageContext';
+
+const STATIC_PHONE = COMPANY_INFO.phone;
+const STATIC_PHONE_URL = `tel:${COMPANY_INFO.phone.replace(/[^\d+]/g, '')}`;
+const getStaticWhatsAppUrl = (msg?: string) =>
+  msg ? `${COMPANY_INFO.whatsappUrl}?text=${encodeURIComponent(msg)}` : COMPANY_INFO.whatsappUrl;
 
 export const ContactPage: React.FC = () => {
   const { user } = useAuth();
-  const { phone, phoneCallUrl, whatsappNumber, getWhatsAppUrl } = useSettings();
   const { isKn, t } = useLanguage();
   const [formData, setFormData] = useState({
     customerName: user?.name || '',
@@ -104,8 +107,8 @@ export const ContactPage: React.FC = () => {
                     {isKn ? 'ನೇರ ಕರೆ / ಸಂಸ್ಥಾಪಕರು' : 'Call Founder / Desk'}
                   </span>
                   <div className="flex flex-wrap items-center gap-x-1.5 font-bold text-white text-sm">
-                    <a href={phoneCallUrl} className="hover:text-gold-400 transition">
-                      {phone}
+                    <a href={STATIC_PHONE_URL} className="hover:text-gold-400 transition">
+                      {STATIC_PHONE}
                     </a>
                     <span className="text-slate-400">/</span>
                     <a href="tel:+918747077677" className="hover:text-gold-400 transition">
@@ -123,7 +126,7 @@ export const ContactPage: React.FC = () => {
                     {isKn ? 'ವಾಟ್ಸಾಪ್ ನೇರ ಚಾಟ್' : 'WhatsApp Direct'}
                   </span>
                   <a
-                    href={getWhatsAppUrl(
+                    href={getStaticWhatsAppUrl(
                       isKn
                         ? 'ನಮಸ್ಕಾರ ಬನಶಂಕರಿ ಎಂಟರ್‌ಪ್ರೈಸಸ್, ಬೆಂಗಳೂರಿನಲ್ಲಿ ನಿಮ್ಮ ಸೇವೆಗಳ ಕುರಿತು ವಿಚಾರಿಸಲು ನಾನು ಬಯಸುತ್ತೇನೆ.'
                         : 'Hello Banashankari Enterprises, I would like to enquire about your services in Bangalore.'
@@ -132,7 +135,7 @@ export const ContactPage: React.FC = () => {
                     rel="noopener noreferrer"
                     className="font-bold text-emerald-400 hover:text-emerald-300 text-sm"
                   >
-                    {whatsappNumber || phone} ({isKn ? 'ಈಗಲೇ ಚಾಟ್ ಮಾಡಿ' : 'Chat Now'})
+                    {STATIC_PHONE} ({isKn ? 'ಈಗಲೇ ಚಾಟ್ ಮಾಡಿ' : 'Chat Now'})
                   </a>
                 </div>
               </div>

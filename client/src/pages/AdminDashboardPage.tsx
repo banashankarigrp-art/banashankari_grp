@@ -424,8 +424,8 @@ export const AdminDashboardPage: React.FC = () => {
     const s = userSearch.toLowerCase();
     return (
       u.name.toLowerCase().includes(s) ||
-      u.email.toLowerCase().includes(s) ||
-      u.phone.toLowerCase().includes(s)
+      (u.email || '').toLowerCase().includes(s) ||
+      (u.phone || '').toLowerCase().includes(s)
     );
   });
 
@@ -935,7 +935,7 @@ export const AdminDashboardPage: React.FC = () => {
                   required
                 />
                 <span className="text-[10px] text-slate-500 mt-1 block">
-                  Reflects across website header, footer, floating call button, and contact cards.
+                  Reflects in the floating Phone call icon across the website.
                 </span>
               </div>
 
@@ -952,7 +952,7 @@ export const AdminDashboardPage: React.FC = () => {
                   required
                 />
                 <span className="text-[10px] text-slate-500 mt-1 block">
-                  Reflects in floating WhatsApp button, direct chat links, and enquiry buttons.
+                  Reflects in the floating WhatsApp icon across the website.
                 </span>
               </div>
             </div>

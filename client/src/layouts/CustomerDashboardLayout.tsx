@@ -12,12 +12,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useSettings } from '../context/SettingsContext';
 import { COMPANY_INFO } from '@shared/types';
 
 export const CustomerDashboardLayout: React.FC = () => {
   const { user, logout } = useAuth();
-  const { phone, phoneCallUrl } = useSettings();
+  const staticPhone = COMPANY_INFO.phone;
+  const staticPhoneUrl = `tel:${COMPANY_INFO.phone.replace(/[^\d+]/g, '')}`;
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -179,8 +179,8 @@ export const CustomerDashboardLayout: React.FC = () => {
 
           <div className="text-xs text-slate-500 shrink-0">
             Support Desk:{' '}
-            <a href={phoneCallUrl} className="hover:text-gold-600 transition">
-              <strong className="text-navy-900">{phone}</strong>
+            <a href={staticPhoneUrl} className="hover:text-gold-600 transition">
+              <strong className="text-navy-900">{staticPhone}</strong>
             </a>
           </div>
         </div>

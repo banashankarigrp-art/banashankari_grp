@@ -2,11 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, MessageSquare, ShieldCheck, ArrowRight } from 'lucide-react';
 import { COMPANY_INFO } from '@shared/types';
-import { useSettings } from '../../context/SettingsContext';
 import { useLanguage } from '../../context/LanguageContext';
 
+const STATIC_PHONE = COMPANY_INFO.phone;
+const STATIC_PHONE_URL = `tel:${COMPANY_INFO.phone.replace(/[^\d+]/g, '')}`;
+const getStaticWhatsAppUrl = (msg?: string) =>
+  msg ? `${COMPANY_INFO.whatsappUrl}?text=${encodeURIComponent(msg)}` : COMPANY_INFO.whatsappUrl;
+
 export const Footer: React.FC = () => {
-  const { phone, phoneCallUrl, getWhatsAppUrl } = useSettings();
   const { isKn, t } = useLanguage();
   return (
     <footer className="bg-navy-950 text-slate-300 pt-16 pb-12 border-t border-navy-850">
@@ -100,15 +103,15 @@ export const Footer: React.FC = () => {
             </h4>
             <div className="space-y-3 text-sm text-slate-400">
               <a
-                href={phoneCallUrl}
+                href={STATIC_PHONE_URL}
                 className="flex items-center space-x-3 text-white hover:text-gold-400 transition p-2.5 rounded-lg bg-navy-900 border border-navy-800"
               >
                 <Phone className="w-4 h-4 text-gold-400" />
-                <span className="font-semibold">{phone}</span>
+                <span className="font-semibold">{STATIC_PHONE}</span>
               </a>
 
               <a
-                href={getWhatsAppUrl(
+                href={getStaticWhatsAppUrl(
                   isKn
                     ? 'ನಮಸ್ಕಾರ ಬನಶಂಕರಿ ಎಂಟರ್‌ಪ್ರೈಸಸ್, ನಿಮ್ಮ ಆಸ್ತಿ ಸೇವೆಗಳ ಕುರಿತು ವಿಚಾರಿಸಲು ನಾನು ಬಯಸುತ್ತೇನೆ.'
                     : 'Hello Banashankari Enterprises, I would like to enquire about your property services.'

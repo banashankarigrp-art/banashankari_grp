@@ -115,7 +115,9 @@ const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
-  const { phone, phoneCallUrl, clientsCount, completedProjectsCount, yearsExperience, settings } = useSettings();
+  const { clientsCount, completedProjectsCount, yearsExperience, settings } = useSettings();
+  const staticPhone = COMPANY_INFO.phone;
+  const staticPhoneUrl = `tel:${COMPANY_INFO.phone.replace(/[^\d+]/g, '')}`;
   const { language, isKn, t } = useLanguage();
   const [properties, setProperties] = useState<IProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -831,8 +833,8 @@ export const HomePage: React.FC = () => {
                 <PhoneCall className="w-5 h-5 text-gold-400 shrink-0" />
                 <div>
                   <span className="text-slate-400 block text-[10px]">{t('common.direct_call', 'Direct Call')}</span>
-                  <a href={phoneCallUrl} className="font-bold text-white hover:text-gold-400 text-sm">
-                    {phone}
+                  <a href={staticPhoneUrl} className="font-bold text-white hover:text-gold-400 text-sm">
+                    {staticPhone}
                   </a>
                 </div>
               </div>

@@ -21,13 +21,14 @@ import { useLanguage } from '../context/LanguageContext';
 export const AboutUsPage: React.FC = () => {
   const {
     settings,
-    phone,
-    phoneCallUrl,
-    getWhatsAppUrl,
     clientsCount,
     completedProjectsCount,
     yearsExperience,
   } = useSettings();
+  const staticPhone = COMPANY_INFO.phone;
+  const staticPhoneUrl = `tel:${COMPANY_INFO.phone.replace(/[^\d+]/g, '')}`;
+  const getStaticWhatsAppUrl = (msg?: string) =>
+    msg ? `${COMPANY_INFO.whatsappUrl}?text=${encodeURIComponent(msg)}` : COMPANY_INFO.whatsappUrl;
   const { isKn } = useLanguage();
 
   const founderName = settings?.founderName || COMPANY_INFO.founder;
@@ -150,7 +151,7 @@ export const AboutUsPage: React.FC = () => {
             {/* Direct Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100">
               <a
-                href={getWhatsAppUrl(
+                href={getStaticWhatsAppUrl(
                   'Hello Banashankari Enterprises, I would like to connect with Ramesh S H regarding your services.'
                 )}
                 target="_blank"
@@ -161,11 +162,11 @@ export const AboutUsPage: React.FC = () => {
                 <span>{isKn ? 'ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸಂಪರ್ಕಿಸಿ' : 'Connect on WhatsApp'}</span>
               </a>
               <a
-                href={phoneCallUrl}
+                href={staticPhoneUrl}
                 className="inline-flex items-center space-x-2 px-5 py-3 rounded-xl bg-navy-900 hover:bg-gold-600 text-white text-xs font-bold shadow transition"
               >
                 <PhoneCall className="w-4 h-4" />
-                <span>{phone}</span>
+                <span>{staticPhone}</span>
               </a>
               <Link
                 to="/contact"
