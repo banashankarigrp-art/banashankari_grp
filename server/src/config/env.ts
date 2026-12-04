@@ -13,6 +13,7 @@ export const ENV = {
   JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:5173',
+  INITIAL_ADMIN_ID: process.env.INITIAL_ADMIN_ID || 'ramesh987',
   INITIAL_ADMIN_EMAIL: process.env.INITIAL_ADMIN_EMAIL || 'admin@banashankarienterprises.com',
   INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || 'Admin@Bana2025Secure',
   INITIAL_ADMIN_NAME: process.env.INITIAL_ADMIN_NAME || 'Ramesh S H (Admin)',

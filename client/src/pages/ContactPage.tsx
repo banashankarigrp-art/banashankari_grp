@@ -103,9 +103,15 @@ export const ContactPage: React.FC = () => {
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">
                     {isKn ? 'ನೇರ ಕರೆ / ಸಂಸ್ಥಾಪಕರು' : 'Call Founder / Desk'}
                   </span>
-                  <a href={phoneCallUrl} className="font-bold text-white hover:text-gold-400 text-sm">
-                    {phone}
-                  </a>
+                  <div className="flex flex-wrap items-center gap-x-1.5 font-bold text-white text-sm">
+                    <a href={phoneCallUrl} className="hover:text-gold-400 transition">
+                      {phone}
+                    </a>
+                    <span className="text-slate-400">/</span>
+                    <a href="tel:+918747077677" className="hover:text-gold-400 transition">
+                      +91 874 707 7677
+                    </a>
+                  </div>
                 </div>
               </div>
 
@@ -306,8 +312,8 @@ export const ContactPage: React.FC = () => {
                 {isSubmitting
                   ? t('common.submitting', 'Sending Message...')
                   : isKn
-                  ? 'ಬನಶಂಕರಿ ಎಂಟರ್‌ಪ್ರೈಸಸ್‌ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ'
-                  : 'Send Message to Banashankari Enterprises'}
+                    ? 'ಬನಶಂಕರಿ ಎಂಟರ್‌ಪ್ರೈಸಸ್‌ಗೆ ಸಂದೇಶ ಕಳುಹಿಸಿ'
+                    : 'Send Message to Banashankari Enterprises'}
               </button>
             </form>
           )}

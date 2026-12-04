@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import { connectDatabase } from '../config/database.js';
 import { ENV } from '../config/env.js';
 
@@ -14,31 +14,29 @@ const bootstrapAdmin = async () => {
     process.exit(1);
   }
 
-  const existingAdmin = await User.findOne({ email: ENV.INITIAL_ADMIN_EMAIL.toLowerCase() });
+  const normalizedAdminId = ENV.INITIAL_ADMIN_ID.toLowerCase().trim();
+  const existingAdmin = await AdminCredential.findOne({ adminId: normalizedAdminId });
 
   if (existingAdmin) {
-    console.log(`ℹ️ Admin user already exists: ${existingAdmin.email} (Role: ${existingAdmin.role})`);
+    console.log(`ℹ️ Admin credential already exists: ${existingAdmin.adminId} (Role: ${existingAdmin.role})`);
     process.exit(0);
   }
 
   const passwordHash = await bcrypt.hash(ENV.INITIAL_ADMIN_PASSWORD, 12);
 
-  const admin = await User.create({
+  const admin = await AdminCredential.create({
+    adminId: normalizedAdminId,
     name: ENV.INITIAL_ADMIN_NAME,
-    email: ENV.INITIAL_ADMIN_EMAIL.toLowerCase(),
-    phone: ENV.INITIAL_ADMIN_PHONE,
     passwordHash,
     role: 'admin',
     accountStatus: 'active',
-    emailVerified: true,
   });
 
-  console.log('✅ Administrator account created successfully:');
-  console.log(`   Email: ${admin.email}`);
-  console.log(`   Name:  ${admin.name}`);
-  console.log(`   Phone: ${admin.phone}`);
-  console.log(`   Role:  ${admin.role}`);
-  console.log('⚠️ Please change your default password upon first login at /admin/login');
+  console.log('✅ Administrator credential created successfully:');
+  console.log(`   Admin ID: ${admin.adminId}`);
+  console.log(`   Name:     ${admin.name}`);
+  console.log(`   Role:     ${admin.role}`);
+  console.log('⚠️ Please change your temporary password upon first login at /admin/login');
 
   await mongoose.disconnect();
   process.exit(0);

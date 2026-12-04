@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
+import { AdminCredential, ensureDefaultAdminCredential } from '../models/AdminCredential.js';
 import { inMemoryStore } from '../services/store.js';
 import { generateAccessToken, generateRefreshToken, setAuthCookies, clearAuthCookies } from '../utils/token.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
@@ -203,6 +204,89 @@ export const login = async (req: Request, res: Response): Promise<void> => {
   }
 };
 
+export const adminLogin = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { adminId, password } = req.body;
+    const normalizedAdminId = String(adminId || '').toLowerCase().trim();
+
+    if (!normalizedAdminId || !password) {
+      res.status(400).json({ success: false, message: 'Admin ID and password are required.' });
+      return;
+    }
+
+    if (mongoose.connection.readyState === 1) {
+      // Ensure default temporary admin credential exists if collection is empty
+      await ensureDefaultAdminCredential();
+
+      const admin = await AdminCredential.findOne({ adminId: normalizedAdminId }).select('+passwordHash');
+      if (!admin) {
+        res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+        return;
+      }
+
+      if (admin.accountStatus === 'suspended') {
+        res.status(403).json({ success: false, message: 'This administrator account is suspended.' });
+        return;
+      }
+
+      const isMatch = await admin.comparePassword(password);
+      if (!isMatch) {
+        res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+        return;
+      }
+
+      admin.lastLoginAt = new Date();
+      await admin.save();
+
+      const accessToken = generateAccessToken(admin);
+      const refreshToken = generateRefreshToken(admin);
+      setAuthCookies(res, accessToken, refreshToken);
+
+      res.json({
+        success: true,
+        message: 'Administrator logged in successfully',
+        user: admin.toSafeObject(),
+        accessToken,
+      });
+    } else {
+      const admin = inMemoryStore.adminCredentials.find(
+        (a) => a.adminId.toLowerCase() === normalizedAdminId
+      );
+      if (!admin) {
+        res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+        return;
+      }
+
+      if (admin.accountStatus === 'suspended') {
+        res.status(403).json({ success: false, message: 'This administrator account is suspended.' });
+        return;
+      }
+
+      const isMatch = await bcrypt.compare(password, admin.passwordHash);
+      if (!isMatch) {
+        res.status(401).json({ success: false, message: 'Invalid Admin ID or password.' });
+        return;
+      }
+
+      admin.lastLoginAt = new Date();
+
+      const accessToken = generateAccessToken(admin);
+      const refreshToken = generateRefreshToken(admin);
+      setAuthCookies(res, accessToken, refreshToken);
+
+      const { passwordHash: _, ...safeAdmin } = admin;
+      res.json({
+        success: true,
+        message: 'Administrator logged in successfully',
+        user: safeAdmin,
+        accessToken,
+      });
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Admin login failed' });
+  }
+};
+
 export const logout = async (req: Request, res: Response): Promise<void> => {
   clearAuthCookies(res);
   res.json({ success: true, message: 'Logged out successfully' });
@@ -216,6 +300,16 @@ export const getMe = async (req: AuthenticatedRequest, res: Response): Promise<v
     }
 
     if (mongoose.connection.readyState === 1) {
+      if (req.user.role === 'admin') {
+        const admin = await AdminCredential.findById(req.user.userId);
+        if (!admin) {
+          res.status(404).json({ success: false, message: 'Administrator not found' });
+          return;
+        }
+        res.json({ success: true, user: admin.toSafeObject() });
+        return;
+      }
+
       const user = await User.findById(req.user.userId);
       if (!user) {
         res.status(404).json({ success: false, message: 'User not found' });
@@ -223,6 +317,17 @@ export const getMe = async (req: AuthenticatedRequest, res: Response): Promise<v
       }
       res.json({ success: true, user: user.toSafeObject() });
     } else {
+      if (req.user.role === 'admin') {
+        const admin = inMemoryStore.adminCredentials.find((a) => a._id.toString() === req.user?.userId);
+        if (!admin) {
+          res.status(404).json({ success: false, message: 'Administrator not found' });
+          return;
+        }
+        const { passwordHash: _, ...safeAdmin } = admin;
+        res.json({ success: true, user: safeAdmin });
+        return;
+      }
+
       const user = inMemoryStore.users.find((u) => u._id.toString() === req.user?.userId);
       if (!user) {
         res.status(404).json({ success: false, message: 'User not found' });

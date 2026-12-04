@@ -1,12 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyAccessToken, TokenPayload } from '../utils/token.js';
+import { verifyAccessToken } from '../utils/token.js';
 import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import mongoose from 'mongoose';
 
 export interface AuthenticatedRequest extends Request {
   user?: {
     userId: string;
-    email: string;
+    email?: string;
+    adminId?: string;
     role: 'customer' | 'seller' | 'admin';
     name?: string;
   };
@@ -31,23 +33,41 @@ export const authenticate = async (req: AuthenticatedRequest, res: Response, nex
       return;
     }
 
-    // If MongoDB is connected, verify user still exists and is active
+    // If MongoDB is connected, verify user/admin still exists and is active
     if (mongoose.connection.readyState === 1) {
-      const user = await User.findById(payload.userId).select('accountStatus name role email');
-      if (!user) {
-        res.status(401).json({ success: false, message: 'User account no longer exists.' });
-        return;
+      if (payload.role === 'admin') {
+        const admin = await AdminCredential.findById(payload.userId).select('accountStatus name role adminId');
+        if (!admin) {
+          res.status(401).json({ success: false, message: 'Administrator account no longer exists.' });
+          return;
+        }
+        if (admin.accountStatus === 'suspended') {
+          res.status(403).json({ success: false, message: 'Account is suspended. Contact support.' });
+          return;
+        }
+        req.user = {
+          userId: admin._id.toString(),
+          adminId: admin.adminId,
+          role: 'admin',
+          name: admin.name,
+        };
+      } else {
+        const user = await User.findById(payload.userId).select('accountStatus name role email');
+        if (!user) {
+          res.status(401).json({ success: false, message: 'User account no longer exists.' });
+          return;
+        }
+        if (user.accountStatus === 'suspended') {
+          res.status(403).json({ success: false, message: 'Account is suspended. Contact support.' });
+          return;
+        }
+        req.user = {
+          userId: user._id.toString(),
+          email: user.email,
+          role: user.role,
+          name: user.name,
+        };
       }
-      if (user.accountStatus === 'suspended') {
-        res.status(403).json({ success: false, message: 'Account is suspended. Contact support.' });
-        return;
-      }
-      req.user = {
-        userId: user._id.toString(),
-        email: user.email,
-        role: user.role,
-        name: user.name,
-      };
     } else {
       req.user = payload;
     }

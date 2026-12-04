@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import { Property } from '../models/Property.js';
 import { ConstructionProject } from '../models/ConstructionProject.js';
 import { Testimonial } from '../models/Testimonial.js';
@@ -19,20 +19,19 @@ const seedDatabase = async () => {
     process.exit(1);
   }
 
-  // 1. Ensure Admin User
-  let admin = await User.findOne({ email: ENV.INITIAL_ADMIN_EMAIL.toLowerCase() });
+  // 1. Ensure Admin Credential
+  const normalizedAdminId = ENV.INITIAL_ADMIN_ID.toLowerCase().trim();
+  let admin = await AdminCredential.findOne({ adminId: normalizedAdminId });
   if (!admin) {
     const passwordHash = await bcrypt.hash(ENV.INITIAL_ADMIN_PASSWORD, 12);
-    admin = await User.create({
+    admin = await AdminCredential.create({
+      adminId: normalizedAdminId,
       name: ENV.INITIAL_ADMIN_NAME,
-      email: ENV.INITIAL_ADMIN_EMAIL.toLowerCase(),
-      phone: ENV.INITIAL_ADMIN_PHONE,
       passwordHash,
       role: 'admin',
       accountStatus: 'active',
-      emailVerified: true,
     });
-    console.log(`✅ Admin account created: ${admin.email}`);
+    console.log(`✅ Admin credential created: ${admin.adminId}`);
   }
 
   // 2. Seed Properties

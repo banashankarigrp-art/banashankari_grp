@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldAlert, Lock, Mail, ArrowRight, AlertCircle, Building2 } from 'lucide-react';
+import { ShieldAlert, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { adminLogin } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [adminId, setAdminId] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -17,7 +17,7 @@ export const AdminLoginPage: React.FC = () => {
     setError('');
     try {
       setIsSubmitting(true);
-      const user = await login({ email, password });
+      const user = await adminLogin({ adminId: adminId.trim(), password });
       if (user.role !== 'admin') {
         setError('Access denied. This account does not possess administrator credentials.');
         return;
@@ -52,15 +52,16 @@ export const AdminLoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="font-semibold text-slate-300 block mb-1">Administrator Email</label>
+            <label className="font-semibold text-slate-300 block mb-1">Admin ID</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
+              <User className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
               <input
-                type="email"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@banashankarienterprises.com"
+                autoComplete="username"
+                value={adminId}
+                onChange={(e) => setAdminId(e.target.value)}
+                placeholder="ramesh987"
                 className="w-full pl-9 pr-3 py-3 rounded-xl bg-navy-950 border border-navy-800 text-white focus:ring-2 focus:ring-amber-500 focus:outline-none"
               />
             </div>

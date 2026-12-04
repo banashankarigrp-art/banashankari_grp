@@ -3,12 +3,13 @@ export type AccountStatus = 'active' | 'suspended' | 'pending_verification';
 
 export interface IUser {
   _id: string;
+  adminId?: string;
   name: string;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   role: UserRole;
   accountStatus: AccountStatus;
-  emailVerified: boolean;
+  emailVerified?: boolean;
   profile?: {
     avatarUrl?: string;
     address?: string;

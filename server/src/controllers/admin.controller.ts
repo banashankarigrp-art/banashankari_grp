@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
+import { AdminCredential } from '../models/AdminCredential.js';
 import { Property } from '../models/Property.js';
 import { Enquiry } from '../models/Enquiry.js';
 import { AuditLog } from '../models/AuditLog.js';
@@ -9,10 +11,11 @@ import { SavedProperty } from '../models/SavedProperty.js';
 import { SiteSettings } from '../models/SiteSettings.js';
 import { inMemoryStore } from '../services/store.js';
 import { AuthenticatedRequest } from '../middleware/auth.js';
+import { generateAccessToken, generateRefreshToken, setAuthCookies } from '../utils/token.js';
 
 // Helper to log audit events
 const logAdminAction = async (
-  actor: { userId: string; name?: string; email: string },
+  actor: { userId: string; name?: string; email?: string; adminId?: string },
   action: string,
   targetType: string,
   targetId: string,
@@ -22,7 +25,7 @@ const logAdminAction = async (
   const auditData = {
     actorId: actor.userId,
     actorName: actor.name || 'Admin',
-    actorEmail: actor.email,
+    actorEmail: actor.adminId || actor.email || 'admin',
     action,
     targetType,
     targetId,
@@ -64,8 +67,8 @@ export const getAnalytics = async (req: AuthenticatedRequest, res: Response): Pr
         khbEnquiries,
         recentActivity,
       ] = await Promise.all([
-        User.countDocuments(),
-        User.countDocuments({ accountStatus: 'active' }),
+        User.countDocuments({ role: { $ne: 'admin' } }),
+        User.countDocuments({ role: { $ne: 'admin' }, accountStatus: 'active' }),
         Property.countDocuments(),
         Property.countDocuments({ approvalStatus: 'pending_review' }),
         Property.countDocuments({ publicationStatus: 'published' }),
@@ -117,8 +120,9 @@ export const getAnalytics = async (req: AuthenticatedRequest, res: Response): Pr
         },
       });
     } else {
-      const totalUsers = inMemoryStore.users.length;
-      const activeUsers = inMemoryStore.users.filter((u) => u.accountStatus === 'active').length;
+      const nonAdminUsers = inMemoryStore.users.filter((u) => u.role !== 'admin');
+      const totalUsers = nonAdminUsers.length;
+      const activeUsers = nonAdminUsers.filter((u) => u.accountStatus === 'active').length;
       const totalProperties = inMemoryStore.properties.length;
       const pendingApprovals = inMemoryStore.properties.filter((p) => p.approvalStatus === 'pending_review').length;
       const publishedListings = inMemoryStore.properties.filter((p) => p.publicationStatus === 'published').length;
@@ -514,7 +518,7 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
     const { search, status } = req.query;
 
     if (mongoose.connection.readyState === 1) {
-      const filter: any = {};
+      const filter: any = { role: { $ne: 'admin' } };
       if (status) filter.accountStatus = status;
       if (search) {
         filter.$or = [
@@ -527,10 +531,12 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
       const users = await User.find(filter).select('-passwordHash').sort({ createdAt: -1 });
       res.json({ success: true, data: users });
     } else {
-      let list = inMemoryStore.users.map((u) => {
-        const { passwordHash: _, ...safe } = u;
-        return safe;
-      });
+      let list = inMemoryStore.users
+        .filter((u) => u.role !== 'admin')
+        .map((u) => {
+          const { passwordHash: _, ...safe } = u;
+          return safe;
+        });
 
       if (status) list = list.filter((u) => u.accountStatus === status);
       if (search) {
@@ -863,5 +869,130 @@ export const getAuditLogs = async (req: Request, res: Response): Promise<void> =
     }
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message || 'Error fetching audit logs' });
+  }
+};
+
+export const updateAdminCredentials = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (!req.user || req.user.role !== 'admin') {
+      res.status(403).json({ success: false, message: 'Administrator privileges required.' });
+      return;
+    }
+
+    const { currentPassword, newAdminId, newPassword } = req.body;
+    const trimmedNewAdminId = newAdminId ? String(newAdminId).toLowerCase().trim() : undefined;
+    const hasNewPassword = Boolean(newPassword && String(newPassword).length > 0);
+
+    if (mongoose.connection.readyState === 1) {
+      const admin = await AdminCredential.findById(req.user.userId).select('+passwordHash');
+      if (!admin) {
+        res.status(404).json({ success: false, message: 'Administrator credential record not found.' });
+        return;
+      }
+
+      const isMatch = await admin.comparePassword(currentPassword);
+      if (!isMatch) {
+        res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+        return;
+      }
+
+      const previousAdminId = admin.adminId;
+      if (trimmedNewAdminId && trimmedNewAdminId !== admin.adminId) {
+        const duplicate = await AdminCredential.findOne({
+          adminId: trimmedNewAdminId,
+          _id: { $ne: admin._id },
+        });
+        if (duplicate) {
+          res.status(409).json({ success: false, message: 'This Admin ID is already in use.' });
+          return;
+        }
+        admin.adminId = trimmedNewAdminId;
+      }
+
+      if (hasNewPassword) {
+        admin.passwordHash = await bcrypt.hash(newPassword, 12);
+      }
+
+      await admin.save();
+
+      const accessToken = generateAccessToken(admin);
+      const refreshToken = generateRefreshToken(admin);
+      setAuthCookies(res, accessToken, refreshToken);
+
+      await logAdminAction(
+        { ...req.user, adminId: admin.adminId },
+        'UPDATE_ADMIN_CREDENTIALS',
+        'AdminCredential',
+        admin._id.toString(),
+        {
+          adminIdChanged: previousAdminId !== admin.adminId,
+          passwordChanged: hasNewPassword,
+        },
+        req.ip
+      );
+
+      res.json({
+        success: true,
+        message: 'Administrator credentials updated successfully.',
+        user: admin.toSafeObject(),
+        accessToken,
+      });
+    } else {
+      const admin = inMemoryStore.adminCredentials.find((a) => a._id.toString() === req.user?.userId);
+      if (!admin) {
+        res.status(404).json({ success: false, message: 'Administrator credential record not found.' });
+        return;
+      }
+
+      const isMatch = await bcrypt.compare(currentPassword, admin.passwordHash);
+      if (!isMatch) {
+        res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+        return;
+      }
+
+      const previousAdminId = admin.adminId;
+      if (trimmedNewAdminId && trimmedNewAdminId !== admin.adminId) {
+        const duplicate = inMemoryStore.adminCredentials.find(
+          (a) => a.adminId === trimmedNewAdminId && a._id.toString() !== admin._id.toString()
+        );
+        if (duplicate) {
+          res.status(409).json({ success: false, message: 'This Admin ID is already in use.' });
+          return;
+        }
+        admin.adminId = trimmedNewAdminId;
+      }
+
+      if (hasNewPassword) {
+        admin.passwordHash = await bcrypt.hash(newPassword, 12);
+      }
+
+      admin.updatedAt = new Date();
+
+      const accessToken = generateAccessToken(admin);
+      const refreshToken = generateRefreshToken(admin);
+      setAuthCookies(res, accessToken, refreshToken);
+
+      await logAdminAction(
+        { ...req.user, adminId: admin.adminId },
+        'UPDATE_ADMIN_CREDENTIALS',
+        'AdminCredential',
+        admin._id.toString(),
+        {
+          adminIdChanged: previousAdminId !== admin.adminId,
+          passwordChanged: hasNewPassword,
+        },
+        req.ip
+      );
+
+      const { passwordHash: _, ...safeAdmin } = admin;
+      res.json({
+        success: true,
+        message: 'Administrator credentials updated successfully.',
+        user: safeAdmin,
+        accessToken,
+      });
+    }
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Error updating administrator credentials' });
   }
 };

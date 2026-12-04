@@ -1,19 +1,27 @@
 import jwt from 'jsonwebtoken';
 import { Response } from 'express';
 import { ENV } from '../config/env.js';
-import { IUserDocument } from '../models/User.js';
 
 export interface TokenPayload {
   userId: string;
-  email: string;
+  email?: string;
+  adminId?: string;
   role: 'customer' | 'seller' | 'admin';
 }
 
-export const generateAccessToken = (user: IUserDocument | { _id: any; email: string; role: 'customer' | 'seller' | 'admin' }): string => {
+export interface TokenUserInput {
+  _id: any;
+  email?: string;
+  adminId?: string;
+  role: 'customer' | 'seller' | 'admin';
+}
+
+export const generateAccessToken = (user: TokenUserInput): string => {
   return jwt.sign(
     {
       userId: user._id.toString(),
-      email: user.email,
+      ...(user.email ? { email: user.email } : {}),
+      ...(user.adminId ? { adminId: user.adminId } : {}),
       role: user.role,
     },
     ENV.JWT_ACCESS_SECRET,
@@ -21,11 +29,12 @@ export const generateAccessToken = (user: IUserDocument | { _id: any; email: str
   );
 };
 
-export const generateRefreshToken = (user: IUserDocument | { _id: any; email: string; role: 'customer' | 'seller' | 'admin' }): string => {
+export const generateRefreshToken = (user: TokenUserInput): string => {
   return jwt.sign(
     {
       userId: user._id.toString(),
-      email: user.email,
+      ...(user.email ? { email: user.email } : {}),
+      ...(user.adminId ? { adminId: user.adminId } : {}),
       role: user.role,
     },
     ENV.JWT_REFRESH_SECRET,

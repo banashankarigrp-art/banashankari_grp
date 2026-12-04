@@ -365,6 +365,7 @@ export class InMemoryStore {
   notifications: any[] = [];
   savedProperties: any[] = [];
   auditLogs: any[] = [];
+  adminCredentials: any[] = [];
   settings: any = {
     companyName: 'Banashankari Enterprises',
     founderName: 'Ramesh S H',
@@ -393,16 +394,13 @@ export class InMemoryStore {
 
   async seedDefaultUsers() {
     const adminHash = await bcrypt.hash(ENV.INITIAL_ADMIN_PASSWORD, 10);
-    this.users.push({
+    this.adminCredentials.push({
       _id: '67b848000000000000000001',
+      adminId: ENV.INITIAL_ADMIN_ID.toLowerCase(),
       name: ENV.INITIAL_ADMIN_NAME,
-      email: ENV.INITIAL_ADMIN_EMAIL.toLowerCase(),
-      phone: ENV.INITIAL_ADMIN_PHONE,
       passwordHash: adminHash,
       role: 'admin',
       accountStatus: 'active',
-      emailVerified: true,
-      profile: { city: 'Bangalore', state: 'Karnataka' },
       createdAt: new Date(),
       updatedAt: new Date(),
     });

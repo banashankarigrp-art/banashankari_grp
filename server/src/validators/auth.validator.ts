@@ -54,6 +54,45 @@ export const forgotPasswordSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase(),
 });
 
+export const adminLoginSchema = z.object({
+  adminId: z
+    .preprocess(
+      (v) => (typeof v === 'string' ? v.trim().toLowerCase() : v),
+      z.string().min(1, 'Admin ID is required')
+    ),
+  password: z.string().min(1, 'Password is required'),
+});
+
+export const updateAdminCredentialsSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newAdminId: z
+      .preprocess(
+        (v) => (typeof v === 'string' ? v.trim().toLowerCase() : v),
+        z
+          .string()
+          .min(3, 'Admin ID must be at least 3 characters')
+          .max(40, 'Admin ID must be at most 40 characters')
+          .regex(/^[a-z0-9_-]+$/, 'Admin ID can only contain letters, numbers, underscores, and hyphens')
+          .optional()
+      )
+      .optional(),
+    newPassword: z
+      .string()
+      .min(6, 'New password must be at least 6 characters')
+      .optional()
+      .or(z.literal('')),
+    confirmPassword: z.string().optional().or(z.literal('')),
+  })
+  .refine((data) => Boolean(data.newAdminId || (data.newPassword && data.newPassword.length > 0)), {
+    message: 'Please provide a new Admin ID or a new password to update',
+    path: ['newAdminId'],
+  })
+  .refine((data) => !data.newPassword || !data.confirmPassword || data.newPassword === data.confirmPassword, {
+    message: "New passwords don't match",
+    path: ['confirmPassword'],
+  });
+
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Reset token is required'),
   newPassword: z

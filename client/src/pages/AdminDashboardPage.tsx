@@ -36,6 +36,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../context/SettingsContext';
 import { formatIndianCurrency } from '../components/property/PropertyCard';
 import { IProperty, IEnquiry, IUser, IAuditLog, ISiteSettings } from '@shared/types';
@@ -56,6 +57,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   // State
   const [analytics, setAnalytics] = useState<any>(null);
+  const { user, refreshUser } = useAuth();
   const { updateSettingsState, refreshSettings } = useSettings();
   const [properties, setProperties] = useState<IProperty[]>([]);
   const [enquiries, setEnquiries] = useState<IEnquiry[]>([]);
@@ -65,6 +67,57 @@ export const AdminDashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [settingsSuccessMsg, setSettingsSuccessMsg] = useState('');
+
+  // Admin Credentials Update State
+  const [credAdminId, setCredAdminId] = useState(user?.adminId || '');
+  const [credCurrentPassword, setCredCurrentPassword] = useState('');
+  const [credNewPassword, setCredNewPassword] = useState('');
+  const [credConfirmPassword, setCredConfirmPassword] = useState('');
+  const [savingCreds, setSavingCreds] = useState(false);
+  const [credSuccessMsg, setCredSuccessMsg] = useState('');
+  const [credErrorMsg, setCredErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (user?.adminId) {
+      setCredAdminId(user.adminId);
+    }
+  }, [user?.adminId]);
+
+  const handleUpdateAdminCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCredErrorMsg('');
+    setCredSuccessMsg('');
+
+    if (credNewPassword && credNewPassword !== credConfirmPassword) {
+      setCredErrorMsg('New password and confirm password do not match.');
+      return;
+    }
+
+    try {
+      setSavingCreds(true);
+      const res: any = await api.patch('/admin/credentials', {
+        currentPassword: credCurrentPassword,
+        newAdminId: credAdminId.trim() || undefined,
+        newPassword: credNewPassword || undefined,
+        confirmPassword: credConfirmPassword || undefined,
+      });
+
+      if (res.accessToken) {
+        localStorage.setItem('bse_access_token', res.accessToken);
+      }
+
+      await refreshUser();
+      setCredCurrentPassword('');
+      setCredNewPassword('');
+      setCredConfirmPassword('');
+      setCredSuccessMsg(res.message || 'Administrator credentials updated successfully.');
+      fetchAdminData();
+    } catch (err: any) {
+      setCredErrorMsg(err.message || 'Failed to update administrator credentials.');
+    } finally {
+      setSavingCreds(false);
+    }
+  };
 
   // Enquiry response / notes modal
   const [selectedEnquiry, setSelectedEnquiry] = useState<IEnquiry | null>(null);
@@ -915,6 +968,109 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             </div>
           </form>
+
+          {/* Admin Credentials Management (Admin ID & Password) */}
+          <div className="pt-4 space-y-4">
+            <div>
+              <h3 className="font-heading font-bold text-xl text-navy-900 dark:text-white flex items-center space-x-2">
+                <Lock className="w-5 h-5 text-amber-500" />
+                <span>Administrator Credentials (Admin ID &amp; Password)</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Update your Admin ID or password stored in the dedicated admin credentials collection.
+              </p>
+            </div>
+
+            {credSuccessMsg && (
+              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center space-x-3 shadow-sm">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>{credSuccessMsg}</span>
+              </div>
+            )}
+
+            {credErrorMsg && (
+              <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-300 text-xs flex items-center space-x-3 shadow-sm">
+                <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
+                <span>{credErrorMsg}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={handleUpdateAdminCredentials}
+              className="bg-white dark:bg-navy-950 p-8 rounded-3xl border border-slate-200 dark:border-navy-800 shadow-sm space-y-5 text-xs"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Admin ID
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={40}
+                    value={credAdminId}
+                    onChange={(e) => setCredAdminId(e.target.value)}
+                    placeholder="ramesh987"
+                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Current Password *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={credCurrentPassword}
+                    onChange={(e) => setCredCurrentPassword(e.target.value)}
+                    placeholder="Enter current password to confirm"
+                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    New Password (optional)
+                  </label>
+                  <input
+                    type="password"
+                    minLength={6}
+                    value={credNewPassword}
+                    onChange={(e) => setCredNewPassword(e.target.value)}
+                    placeholder="Leave blank to keep current password"
+                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    minLength={6}
+                    value={credConfirmPassword}
+                    onChange={(e) => setCredConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full p-3 rounded-xl bg-white dark:bg-navy-900 border border-slate-300 dark:border-navy-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={savingCreds}
+                  className="bg-navy-900 dark:bg-amber-500 hover:bg-navy-800 dark:hover:bg-amber-400 disabled:opacity-50 text-white dark:text-navy-950 font-bold px-6 py-3 rounded-xl transition shadow flex items-center space-x-2"
+                >
+                  {savingCreds && <RefreshCw className="w-4 h-4 animate-spin" />}
+                  <span>{savingCreds ? 'Updating Credentials...' : 'Update Admin ID & Password'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

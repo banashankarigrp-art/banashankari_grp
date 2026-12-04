@@ -143,7 +143,9 @@ export const AdminDashboardLayout: React.FC = () => {
             {/* Admin user info */}
             <div className="p-4 mx-3 my-3 bg-slate-50 dark:bg-navy-900 rounded-xl border border-slate-200 dark:border-navy-800">
               <p className="text-xs font-semibold text-navy-900 dark:text-white truncate">{user?.name}</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                {user?.adminId ? `Admin ID: ${user.adminId}` : user?.email}
+              </p>
               <span className="inline-block mt-1 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/30">
                 Authorized Administrator
               </span>
